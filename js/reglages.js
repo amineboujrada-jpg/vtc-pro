@@ -82,6 +82,7 @@ function openVehicule() {
       </div>
 
       <div data-vpane="entretien" ${vehTab === "entretien" ? "" : "hidden"}>
+      ${entListHtml()}
       <div class="vblock">
       <h4><span class="vic" aria-hidden="true">🔧</span>Entretien</h4>
       <div class="cur" id="eCur">${entTxt}</div>
@@ -144,6 +145,9 @@ function openVehicule() {
     n.ct = { lastDate: hist.length ? hist[0].date : "", hist }; await saveCfg(n); renderAll(); openVehicule(); toast("Visite retirée de l'historique");
   }));
   $("eToday").onclick = () => { $("eDate").value = todayIso(); if (cur) $("eKm").value = String(cur); };
+  pscope().querySelectorAll("[data-entf]").forEach(b => (b.onclick = () => { entFilter = b.dataset.entf; vehTab = "entretien"; openVehicule(); }));
+  pscope().querySelectorAll("[data-ent]").forEach(b => (b.onclick = () => openEntretien(S.deps.find(x => x.id === b.dataset.ent))));
+  $("entAdd").onclick = () => openEntretien(null);
   $("eNotif").addEventListener("click", async () => {
     if (!isOn("eNotif")) return;
     if (!("Notification" in window)) { $("eNotif").setAttribute("aria-pressed", "false"); toast("Notifications : ouvre l'appli depuis l'icône de l'écran d'accueil", true); return; }
@@ -186,6 +190,72 @@ function openVehicule() {
   };
 }
 
+// ---------- Liste des entretiens (dépenses « Entretien », avec leur kilométrage) ----------
+let entFilter = "tous"; // filtre gardé quand on revient sur la page : tous, todo (km à compléter) ou une année
+const entList = () => S.deps.filter(x => x.cat === "Entretien").sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
+const entKmMissing = x => !(typeof x.km === "number" && x.km > 0);
+function entListHtml() {
+  const all = entList(), years = [...new Set(all.map(x => x.date.slice(0, 4)))].sort().reverse();
+  const shown = all.filter(x => entFilter === "tous" || (entFilter === "todo" ? entKmMissing(x) : x.date.slice(0, 4) === entFilter));
+  const total = all.reduce((a, x) => a + (x.montant || 0), 0), missing = all.filter(entKmMissing).length;
+  const st = entState();
+  const chip = (id, l) => `<button type="button" role="radio" class="chip" data-entf="${id}" aria-checked="${entFilter === id}">${l}</button>`;
+  const row = x => `<button class="item" type="button" data-ent="${esc(x.id)}"><div>${esc(x.desc || "Entretien")}<small>${dFr(fromIso(x.date))} · ${entKmMissing(x) ? '<span style="color:var(--charge);font-weight:700">km à compléter</span>' : Math.round(x.km).toLocaleString("fr-FR") + " km"}</small></div><b>${eur(x.montant || 0)}</b></button>`;
+  return `<div class="vblock">
+      <h4><span class="vic" aria-hidden="true">🔧</span>Liste des entretiens</h4>
+      <div class="grid two" style="margin:8px 0 10px">
+        <div class="tile"><div class="t">Dépensé en entretien</div><div class="v">${eur(total)}</div></div>
+        <div class="tile"><div class="t">Entretiens</div><div class="v">${all.length}</div></div>
+        <div class="tile"><div class="t">Prochain entretien</div><div class="v">${st ? kmTxt(st.next) : "–"}</div></div>
+        <div class="tile"><div class="t">Km à compléter</div><div class="v">${missing ? `<span style="color:var(--charge)">${missing}</span>` : "0"}</div></div>
+      </div>
+      <div class="chips" role="radiogroup" aria-label="Filtrer les entretiens">${chip("tous", "Tous")}${chip("todo", "À compléter")}${years.map(y => chip(y, y)).join("")}</div>
+      <div class="list">${shown.length ? shown.map(row).join("") : '<div class="item empty">Aucun entretien. Touche « + Ajouter un entretien ».</div>'}</div>
+      <button class="btn primary" id="entAdd" type="button" style="width:100%">+ Ajouter un entretien</button>
+    </div>`;
+}
+function openEntretien(x) {
+  const e = x || { date: todayIso(), montant: "", km: null, desc: "" };
+  openSheet(`<button class="backlink" id="entBack" type="button">‹ Véhicule</button>
+      <h3>${x ? "Modifier l'entretien" : "Nouvel entretien"}</h3>
+      <label class="fl" for="entDate">Date</label>
+      <input id="entDate" class="small" type="date" value="${esc(e.date)}">
+      <label class="fl" for="entKm">Kilométrage au moment de l'entretien</label>
+      <input id="entKm" type="text" inputmode="numeric" autocomplete="off" placeholder="ex. 185400" value="${typeof e.km === "number" ? Math.round(e.km) : ""}">
+      <div class="cur" style="margin-top:4px">Laisse vide si tu ne le connais pas encore : l'entretien restera « à compléter ».</div>
+      <label class="fl" for="entDesc">Description</label>
+      <input id="entDesc" class="small" type="text" maxlength="40" autocomplete="off" placeholder="ex. Vidange + filtres" value="${esc(e.desc)}">
+      <label class="fl" for="entMont">Montant (€)</label>
+      <input id="entMont" type="text" inputmode="decimal" autocomplete="off" placeholder="ex. 168" value="${numTxt(e.montant)}">
+      <div class="stack" style="margin-top:14px">
+        <button class="btn primary" id="entSave">Enregistrer</button>
+        ${x ? `<button class="btn ghost" id="entDel">Supprimer cet entretien</button>` : ""}
+      </div>
+      <p class="note">Un entretien est une dépense : son montant reste compté dans la voiture, la semaine et le mois.</p>`, "entKm");
+  $("entBack").onclick = () => { vehTab = "entretien"; openVehicule(); };
+  $("entSave").onclick = async () => {
+    const date = $("entDate").value, kmRaw = $("entKm").value.trim(), km = parse(kmRaw), m = parse($("entMont").value);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { toast("Choisis la date de l'entretien", true); return; }
+    if (date > todayIso()) { toast("La date ne peut pas être dans le futur", true); return; }
+    if (kmRaw && !(km > 0)) { toast("Tape un kilométrage valide", true); return; }
+    if (!(m > 0)) { toast("Tape le montant", true); return; }
+    const rec = { id: x ? x.id : "ent" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date, cat: "Entretien", grp: "voiture",
+      desc: $("entDesc").value.trim() || "Entretien", montant: r2(m), km: kmRaw && km > 0 ? Math.round(km) : null };
+    try {
+      await put("depenses", rec);
+      S.deps = S.deps.filter(d => d.id !== rec.id).concat(rec).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+      vehTab = "entretien"; closeSheet(); renderAll(); openVehicule(); toast(x ? "Entretien modifié" : "Entretien ajouté");
+    } catch (_) { toast("Enregistrement impossible", true); }
+  };
+  if (x) $("entDel").onclick = () => {
+    const b = $("entDel");
+    if (b.dataset.confirm !== "1") { b.dataset.confirm = "1"; b.className = "btn danger"; b.textContent = "Confirmer la suppression"; return; }
+    del("depenses", x.id).then(() => {
+      S.deps = S.deps.filter(d => d.id !== x.id);
+      vehTab = "entretien"; closeSheet(); renderAll(); openVehicule(); toast("Entretien supprimé");
+    });
+  };
+}
 const tgl = (id, on, label, sub) => `<button class="toggle" type="button" id="${id}" aria-pressed="${!!on}"><span>${label}${sub ? `<small class="tsub">${sub}</small>` : ""}</span><span class="sw"></span></button>`;
 const flip = id => ($(id).onclick = () => $(id).setAttribute("aria-pressed", $(id).getAttribute("aria-pressed") === "true" ? "false" : "true"));
 const isOn = id => $(id).getAttribute("aria-pressed") === "true";
@@ -436,6 +506,7 @@ async function autoCharges(force) {
   try {
     n += await migrateDayDeps();
     n += await migrateCats();
+    n += await migrateEntretiens();
     const c = cfg(), curMon = monday(new Date());
     const upsert = async rec => {
       if (c.skip.includes(rec.id)) return;

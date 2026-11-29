@@ -3,6 +3,10 @@
 L'historique complet depuis la première version est dans le cahier des charges.
 Ce fichier reprend les versions à partir de la structuration du dépôt.
 
+## 1.98 — 30/11/2026
+
+- Entretiens : chaque dépense « Entretien » reçoit un champ kilomètres, vide au départ (à compléter). Le montant reste compté dans la voiture.
+
 ## 1.97 — 30/11/2026
 
 - Création de compte : configuration en 6 étapes obligatoires (statut, véhicule, plateformes, carburant, détails du statut, vérification). Plus de croix ni de fermeture par le fond : le statut est obligatoire, et chaque étape doit être valide avant la suivante.

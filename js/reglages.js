@@ -436,6 +436,7 @@ async function autoCharges(force) {
   try {
     n += await migrateDayDeps();
     n += await migrateCats();
+    n += await migrateEntretiens();
     const c = cfg(), curMon = monday(new Date());
     const upsert = async rec => {
       if (c.skip.includes(rec.id)) return;

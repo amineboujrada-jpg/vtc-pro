@@ -86,6 +86,17 @@ async function migrateCats() {
   }
   return n;
 }
+// Entretiens : chaque dépense « Entretien » reçoit un champ kilomètres (vide = à compléter). Ne touche que les dépenses qui ne l'ont pas encore.
+async function migrateEntretiens() {
+  if (!S.cfg) return 0; let n = 0;
+  for (const x of S.deps.slice()) {
+    if (x.cat !== "Entretien" || typeof x.km === "number" || x.km === null) continue;
+    const rec = { ...x, km: null };
+    await put("depenses", rec);
+    S.deps = S.deps.map(d => d.id === rec.id ? rec : d); n++;
+  }
+  return n;
+}
 const enLocation = () => cfg().vehicule.type === "location";
 const assurInLoc = () => enLocation() && cfg().vehicule.assurInclus; // assurance comprise dans le loyer : pas de ligne à part
 const assurWeek = () => { const a = cfg().assur; return !assurInLoc() && a.on && a.mensuel > 0 ? r2(a.mensuel / WEEKS_PER_MONTH) : 0; };

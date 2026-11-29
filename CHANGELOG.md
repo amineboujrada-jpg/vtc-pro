@@ -3,6 +3,13 @@
 L'historique complet depuis la première version est dans le cahier des charges.
 Ce fichier reprend les versions à partir de la structuration du dépôt.
 
+## 1.97 — 30/11/2026
+
+- Création de compte : configuration en 6 étapes obligatoires (statut, véhicule, plateformes, carburant, détails du statut, vérification). Plus de croix ni de fermeture par le fond : le statut est obligatoire, et chaque étape doit être valide avant la suivante.
+- Plateformes : Uber et Bolt cochés au départ, toutes décochables ; champ pour une autre plateforme. Course privée et pourboire restent toujours disponibles.
+- Carburant : prix du litre demandé à la création, consommation (L/100 km) facultative.
+- Si l'appli se ferme pendant la configuration, elle reprend à la même étape.
+
 ## 1.96 — 23/11/2026
 
 - Terminer ma journée (mode service) : « Km de départ » et « Km d'arrivée » sur la même ligne, en haut du formulaire, puis Début, Fin, Pauses et « Ou nombre de km ».

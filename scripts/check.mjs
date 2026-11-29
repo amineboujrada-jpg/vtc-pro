@@ -31,7 +31,7 @@ const vSw = (sw.match(/const VERSION = "([^"]+)"/) || [])[1];
 const vApp = (db.match(/const APP_VERSION = "([^"]+)"/) || [])[1];
 const label = (db.match(/const APP_LABEL = "([^"]+)"/) || [])[1];
 if (!vSw || vSw !== vApp) errors.push(`VERSION de sw.js (${vSw}) différent de APP_VERSION de js/db.js (${vApp})`);
-if (!/^1\.\d{2,}$/.test(label || "")) errors.push(`APP_LABEL inattendu : ${label}`);
+if (!/^\d+\.\d{2,}$/.test(label || "")) errors.push(`APP_LABEL inattendu : ${label}`);
 
 if (errors.length) { console.error("Vérifications en échec :\n- " + errors.join("\n- ")); process.exit(1); }
 console.log(`OK : ${scripts.length} scripts, version ${label} (${vSw})`);

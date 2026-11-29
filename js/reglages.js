@@ -428,11 +428,37 @@ function openStatut(back) {
 
 // ---------- Mes dépenses : catégories perso et charges fixes ----------
 let depTab = "resume"; // onglet ouvert de la page Mes dépenses (gardé après un ajout ou un retrait)
+// ---------- Historique : toutes les dépenses, par année puis par mois (le mois se déplie sur place) ----------
+let histYear = null, histMonth = null; // année affichée (par défaut l'année en cours) et mois déplié (AAAA-MM)
+const histYears = () => [...new Set(S.deps.map(x => Number(x.date.slice(0, 4))).concat(new Date().getFullYear()))].sort((a, b) => b - a);
+const capMois = s => s.charAt(0).toUpperCase() + s.slice(1);
+function histHtml() {
+  const yNow = new Date().getFullYear();
+  if (histYear == null) histYear = yNow;
+  const y = histYear, ys = String(y), yrs = histYears();
+  const deps = S.deps.filter(x => x.date.slice(0, 4) === ys);
+  const total = deps.reduce((a, x) => a + (x.montant || 0), 0);
+  const months = [...new Set(deps.map(x => x.date.slice(0, 7)))].sort().reverse();
+  const row = x => `<button class="item" type="button" data-hdep="${esc(x.id)}"><div>${esc(x.desc || catLbl(x.cat))}<small>${dFr(fromIso(x.date)).slice(0, 5)} · ${esc(grpInfo(catGrp(x.cat)).t)} · ${esc(catLbl(x.cat))}${x.cat === "Entretien" && entKmMissing(x) ? ' · <span style="color:var(--charge);font-weight:700">km à compléter</span>' : ""}</small></div><b>${eur(x.montant || 0)}</b></button>`;
+  const monthRows = months.map(ym => {
+    const list = deps.filter(x => x.date.slice(0, 7) === ym).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
+    const sum = list.reduce((a, x) => a + (x.montant || 0), 0);
+    return `<button class="item" type="button" data-hm="${ym}" aria-expanded="${histMonth === ym}"><div>${capMois(MOIS[Number(ym.slice(5, 7)) - 1])}<small>${list.length} dépense${list.length > 1 ? "s" : ""}</small></div><b>${eur(sum)} ${histMonth === ym ? "⌄" : "›"}</b></button>` +
+      (histMonth === ym ? list.map(row).join("") : "");
+  }).join("");
+  return `<div class="addrow" style="align-items:center;justify-content:space-between;margin-bottom:8px">
+        <button class="btn ghost small" type="button" data-hy="${y - 1}" ${yrs.some(v => v < y) ? "" : "disabled"} aria-label="Année précédente">‹</button>
+        <div style="text-align:center"><b style="font-size:18px">${y}</b><small style="display:block;color:var(--muted)">${deps.length} dépense${deps.length > 1 ? "s" : ""} · ${eur(total)}</small></div>
+        <button class="btn ghost small" type="button" data-hy="${y + 1}" ${y < yNow ? "" : "disabled"} aria-label="Année suivante">›</button>
+      </div>
+      <div class="list">${months ? monthRows : '<div class="item empty">Aucune dépense en ' + y + '.</div>'}</div>
+      <p class="note">Toutes les dépenses depuis le début. Touche un mois pour voir ses dépenses ; touche une dépense pour la modifier.</p>`;
+}
 function openDepCfg() {
   const c = cfg();
   openPage(`
       <h3>Mes dépenses</h3>
-      <div class="seg three vtabs" role="tablist" aria-label="Rubriques des dépenses">${[["resume", "Résumé"], ["fixes", "Charges fixes"], ["cats", "Catégories"]].map(([id, l]) => `<button type="button" role="tab" data-dtab="${id}" aria-selected="${depTab === id}">${l}</button>`).join("")}</div>
+      <div class="seg vtabs" role="tablist" aria-label="Rubriques des dépenses">${[["resume", "Résumé"], ["fixes", "Charges fixes"], ["cats", "Catégories"], ["hist", "Historique"]].map(([id, l]) => `<button type="button" role="tab" data-dtab="${id}" aria-selected="${depTab === id}">${l}</button>`).join("")}</div>
       <div data-dpane="resume" ${depTab === "resume" ? "" : "hidden"}>
       <div class="cur">Ajoutées automatiquement à tes dépenses chaque semaine. Touche une ligne pour la modifier.</div>
       ${(() => { const st = c.statut, rows = [];
@@ -461,11 +487,16 @@ function openDepCfg() {
       <div class="seg" role="radiogroup" aria-label="Groupe du nouveau détail">${CAT_GROUPS.map((g, i) => `<button type="button" role="radio" data-ctg="${g.k}" aria-checked="${i === 0}">${g.t.replace(" et administratif", "")}</button>`).join("")}</div>
       <div class="addrow"><input id="ctNom" class="small" type="text" maxlength="24" autocomplete="off" placeholder="Nouveau détail (ex. Carrosserie)" aria-label="Nouveau détail"><button class="btn ghost small" id="ctAdd" type="button">Ajouter</button></div>
       </div>
+      <div data-dpane="hist" ${depTab === "hist" ? "" : "hidden"}>${histHtml()}</div>
       <p class="note">Retirer une catégorie ou une charge fixe ne supprime pas les dépenses déjà enregistrées.</p>`);
   bindBack();
   const showDep = t => { depTab = t; pscope().querySelectorAll("[data-dtab]").forEach(x => x.setAttribute("aria-selected", String(x.dataset.dtab === t))); pscope().querySelectorAll("[data-dpane]").forEach(x => (x.hidden = x.dataset.dpane !== t)); };
   pscope().querySelectorAll("[data-dtab]").forEach(b => (b.onclick = () => showDep(b.dataset.dtab)));
   pscope().querySelectorAll("[data-gofix]").forEach(b => (b.onclick = () => showDep("fixes")));
+  // Historique : changer d'année, déplier un mois, ouvrir une dépense (l'écran se rafraîchit après une modification)
+  pscope().querySelectorAll("[data-hy]").forEach(b => (b.onclick = () => { histYear = Number(b.dataset.hy); histMonth = null; depTab = "hist"; openDepCfg(); }));
+  pscope().querySelectorAll("[data-hm]").forEach(b => (b.onclick = () => { histMonth = histMonth === b.dataset.hm ? null : b.dataset.hm; depTab = "hist"; openDepCfg(); }));
+  pscope().querySelectorAll("[data-hdep]").forEach(b => (b.onclick = () => { const x = S.deps.find(d => d.id === b.dataset.hdep); if (!x) return; afterSheet = () => { depTab = "hist"; openDepCfg(); }; openDepense(x); }));
   pscope().querySelectorAll("[data-go]").forEach(b => (b.onclick = () => openSettings(b.dataset.go)));
   let fper = "mois";
   pscope().querySelectorAll("[data-fper]").forEach(b => (b.onclick = () => { fper = b.dataset.fper; pscope().querySelectorAll("[data-fper]").forEach(x => x.setAttribute("aria-checked", String(x === b))); }));

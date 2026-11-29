@@ -17,7 +17,12 @@ function openSheet(html, focusId, opts) {
   requestAnimationFrame(() => s.classList.add("open"));
   if (focusId) setTimeout(() => { const el = $(focusId); if (el) el.focus(); }, 230);
 }
-function closeSheet() { $("sheet").classList.remove("open"); $("sheet").dataset.locked = ""; $("backdrop").hidden = true; }
+// afterSheet : action à faire une seule fois à la fermeture (rafraîchir un écran après une modification)
+let afterSheet = null;
+function closeSheet() {
+  $("sheet").classList.remove("open"); $("sheet").dataset.locked = ""; $("backdrop").hidden = true;
+  const f = afterSheet; afterSheet = null; if (f) f();
+}
 const sheetLocked = () => $("sheet").dataset.locked === "1";
 // Page plein écran, comme Revenus hebdomadaires : remplace l'écran courant ; le ☰ et les onglets restent accessibles
 function openPage(html) {

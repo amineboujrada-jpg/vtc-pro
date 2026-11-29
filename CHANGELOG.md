@@ -3,6 +3,10 @@
 L'historique complet depuis la première version est dans le cahier des charges.
 Ce fichier reprend les versions à partir de la structuration du dépôt.
 
+## 2.00 — 30/11/2026
+
+- Mes dépenses → Historique : toutes les dépenses depuis le début, à l'année en cours. Flèches ‹ › pour changer d'année. Toucher un mois le déplie et montre ses dépenses, avec leur total. Toucher une dépense ouvre sa fiche.
+
 ## 1.99 — 30/11/2026
 
 - Véhicule → Entretien : liste de tous les entretiens, avec le total dépensé, le nombre d'entretiens, le prochain entretien et les kilométrages à compléter. Filtres « Tous », « À compléter » et par année.

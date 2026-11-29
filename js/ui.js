@@ -6,16 +6,19 @@ function toast(msg, err) {
   const t = $("toast"); t.textContent = msg; t.className = "toast show" + (err ? " err" : "");
   clearTimeout(t._h); t._h = setTimeout(() => (t.className = "toast"), 2400);
 }
-function openSheet(html, focusId) {
-  const s = $("sheet");
+// locked : fenêtre qui doit être terminée (configuration de compte) : ni ✕, ni fermeture par le fond ou Échap
+function openSheet(html, focusId, opts) {
+  const s = $("sheet"), locked = !!(opts && opts.locked);
+  s.dataset.locked = locked ? "1" : "";
   // bouton ✕ toujours visible en haut à droite (reste en place quand on fait défiler)
-  s.innerHTML = `<div class="sheet-bar"><button class="sheet-x" type="button" aria-label="Fermer">✕</button></div>` + html;
-  s.querySelector(".sheet-x").onclick = closeSheet;
+  s.innerHTML = (locked ? "" : `<div class="sheet-bar"><button class="sheet-x" type="button" aria-label="Fermer">✕</button></div>`) + html;
+  if (!locked) s.querySelector(".sheet-x").onclick = closeSheet;
   $("backdrop").hidden = false;
   requestAnimationFrame(() => s.classList.add("open"));
   if (focusId) setTimeout(() => { const el = $(focusId); if (el) el.focus(); }, 230);
 }
-function closeSheet() { $("sheet").classList.remove("open"); $("backdrop").hidden = true; }
+function closeSheet() { $("sheet").classList.remove("open"); $("sheet").dataset.locked = ""; $("backdrop").hidden = true; }
+const sheetLocked = () => $("sheet").dataset.locked === "1";
 // Page plein écran, comme Revenus hebdomadaires : remplace l'écran courant ; le ☰ et les onglets restent accessibles
 function openPage(html) {
   closeSheet();
@@ -26,8 +29,8 @@ function openPage(html) {
 }
 // Zone où chercher les boutons d'une page : la page si elle est affichée et qu'aucune fenêtre n'est ouverte, sinon la fenêtre
 const pscope = () => (!$("p-page").hidden && !$("sheet").classList.contains("open")) ? $("p-page") : $("sheet");
-$("backdrop").onclick = closeSheet;
-document.addEventListener("keydown", e => { if (e.key === "Escape" && $("sheet").classList.contains("open")) closeSheet(); });
+$("backdrop").onclick = () => { if (!sheetLocked()) closeSheet(); };
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("sheet").classList.contains("open") && !sheetLocked()) closeSheet(); });
 
 let curDate = todayIso();
 const dayMax = () => iso(addDays(fromIso(svcJour()), 1)); // demain est accessible, pas au-delà (pendant un service : demain = le jour suivant celui du service)

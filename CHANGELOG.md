@@ -3,6 +3,11 @@
 L'historique complet depuis la première version est dans le cahier des charges.
 Ce fichier reprend les versions à partir de la structuration du dépôt.
 
+## 1.99 — 30/11/2026
+
+- Véhicule → Entretien : liste de tous les entretiens, avec le total dépensé, le nombre d'entretiens, le prochain entretien et les kilométrages à compléter. Filtres « Tous », « À compléter » et par année.
+- Fiche d'un entretien : date, kilométrage, description et montant, avec « Supprimer ». Le rappel de kilométrage ne change pas.
+
 ## 1.98 — 30/11/2026
 
 - Entretiens : chaque dépense « Entretien » reçoit un champ kilomètres, vide au départ (à compléter). Le montant reste compté dans la voiture.

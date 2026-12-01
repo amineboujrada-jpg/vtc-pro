@@ -4,7 +4,7 @@
 // ================= SYNCHRONISATION AVEC GOOGLE SHEETS =================
 // L'appli envoie toutes ses données au petit script Google installé dans le fichier VTC,
 // qui met à jour les onglets Journal, Dépenses et Virements.
-const snapshot = () => ({ app: "vtc", version: 1, exportedAt: new Date().toISOString(), days: [...S.days.values()], depenses: S.deps, weeks: [...S.weeks.values()], settings: S.cfg ? [S.cfg] : [], resas: S.resas });
+const snapshot = () => ({ app: "vtc", version: 1, exportedAt: new Date().toISOString(), days: [...S.days.values()], depenses: S.deps, weeks: [...S.weeks.values()], settings: S.cfg ? [S.cfg] : [], resas: S.resas, versements: S.versements });
 // Version envoyée au Google Sheets : seulement les jours avec au moins un chiffre,
 // et seulement les semaines terminées qui ont un chiffre d'affaires
 const dayHasFigures = d => allFields().some(f => v(d, f.k) > 0);

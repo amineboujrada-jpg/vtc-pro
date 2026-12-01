@@ -636,7 +636,7 @@ function confirmRestore(data, source, after) {
     try {
       const restoreData = { ...data };
       if (hasResas && !$("importResas").checked) delete restoreData.resas;
-      const before = new Set(DATA_STORES.flatMap(st => st === "days" ? [...S.days.keys()].map(k => "days/" + k) : st === "depenses" ? S.deps.map(x => "depenses/" + x.id) : st === "weeks" ? [...S.weeks.keys()].map(k => "weeks/" + k) : st === "resas" ? (Array.isArray(restoreData.resas) ? S.resas.map(x => "resas/" + x.id) : []) : S.cfg ? ["settings/config"] : []));
+      const before = new Set(DATA_STORES.flatMap(st => st === "days" ? [...S.days.keys()].map(k => "days/" + k) : st === "depenses" ? S.deps.map(x => "depenses/" + x.id) : st === "weeks" ? [...S.weeks.keys()].map(k => "weeks/" + k) : st === "resas" ? (Array.isArray(restoreData.resas) ? S.resas.map(x => "resas/" + x.id) : []) : st === "versements" ? (Array.isArray(restoreData.versements) ? S.versements.map(x => "versements/" + x.id) : []) : S.cfg ? ["settings/config"] : []));
       await replaceAll(restoreData); await loadAll();
       await cloud.queueAll(before); // tout le contenu du fichier part sur le serveur
       if (after) await after(); closeSheet(); renderAll(); toast("Données restaurées");

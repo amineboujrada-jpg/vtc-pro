@@ -3,6 +3,10 @@
 L'historique complet depuis la première version est dans le cahier des charges.
 Ce fichier reprend les versions à partir de la structuration du dépôt.
 
+## 2.01 — 01/12/2026
+
+- Accueil : carte « Cagnotte URSSAF et impôt » pour les auto-entrepreneurs. Elle indique ce qui reste à verser (cotisations et versement libératoire calculés sur les recettes saisies, moins les versements). « + Versement » note un paiement fait hors de l'appli ; il ne compte pas comme charge.
+
 ## 2.00 — 30/11/2026
 
 - Mes dépenses → Historique : toutes les dépenses depuis le début, à l'année en cours. Flèches ‹ › pour changer d'année. Toucher un mois le déplie et montre ses dépenses, avec leur total. Toucher une dépense ouvre sa fiche.

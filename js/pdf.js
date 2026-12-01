@@ -116,7 +116,7 @@ function periodTotals(from, to) { // from/to iso inclus
     if (v(d, "km") > 0) { km += v(d, "km"); kmCa += r; }
     if (v(d, "heures") > 0) { h += v(d, "heures"); hNet += r; } // € / heure BRUT : recettes ÷ heures (carburant et repas non déduits)
   } });
-  S.deps.forEach(x => { if (x.cat !== "Démarrage") ch += depShare(x, from, to); });
+  S.deps.forEach(x => { if (!estHorsCharges(x)) ch += depShare(x, from, to); });
   // € / km : seulement les jours où les km sont saisis
   return { ca: r2(ca), charges: r2(ch), net: r2(ca - ch), jours, km: r2(km), eurKm: km ? kmCa / km : null, eurH: h ? hNet / h : null };
 }

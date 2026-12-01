@@ -83,7 +83,7 @@ function renderJour() {
     const pad = (3 - ((items.length + 1) % 3)) % 3;
     return items.join("") + '<div class="tile-spacer" aria-hidden="true"></div>'.repeat(pad);
   };
-  renderService(); renderGoals(); renderEnt();
+  renderService(); renderGoals(); renderEnt(); renderCagnotte();
   const rec = recettes(day);
   // Saisie d'abord : recettes, dépenses du jour, horaires et km, puis le net du jour
   const chf = k => CH_FIELDS.find(x => x.k === k);
@@ -102,7 +102,7 @@ function renderJour() {
   $("tiles").querySelectorAll("button.tile").forEach(b => (b.onclick = () => openField(b.dataset.k)));
 
   const box = $("deps"); box.innerHTML = "";
-  const recent = S.deps.filter(x => x.cat !== "Démarrage").slice(-6).reverse();
+  const recent = S.deps.filter(x => !estHorsCharges(x)).slice(-6).reverse();
   if (!recent.length) { box.innerHTML = '<div class="item empty">Aucune dépense. Touche « + Ajouter » pour en ajouter une.</div>'; return; }
   recent.forEach(x => {
     const b = document.createElement("button"); b.className = "item";

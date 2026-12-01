@@ -26,10 +26,9 @@ function renderCagnotte() {
   const box = $("cagnotte"); if (!box) return;
   if (cfg().statut.type !== "auto") { box.innerHTML = ""; return; }
   const c = cagnotte(S.deps, S.versements, todayIso());
-  box.innerHTML = `<div class="sum cagnotte"><div class="lbl"><span>Cagnotte URSSAF et impôt</span></div>` +
-    `<div class="net${c.reste < 0 ? " neg" : ""}">${eur0(c.reste)}</div>` +
-    `<small>reste à verser · dû ${eur0(c.du)} · versé ${eur0(c.verse)}</small>` +
-    `<div style="margin-top:8px"><button class="btn-add" id="cagAdd" type="button">+ Versement</button></div></div>`;
+  box.innerHTML = `<div class="cagnotte-row"><div class="cag-txt"><span>Cagnotte URSSAF et impôt <b class="${c.reste < 0 ? "neg" : ""}">${eur0(c.reste)}</b></span>` +
+    `<small>dû ${eur0(c.du)} · versé ${eur0(c.verse)}</small></div>` +
+    `<button class="btn-add" id="cagAdd" type="button">+ Versement</button></div>`;
   $("cagAdd").onclick = openVersement;
 }
 

@@ -254,6 +254,7 @@ const cloud = {
     S.weeks.forEach((v, k) => now.set("weeks/" + k, ["weeks", k, v]));
     if (S.cfg) now.set("settings/config", ["settings", "config", S.cfg]);
     S.resas.forEach(v => now.set("resas/" + v.id, ["resas", v.id, v]));
+    S.versements.forEach(v => now.set("versements/" + v.id, ["versements", v.id, v]));
     await tx("outbox", "readwrite", s => {
       now.forEach(([st, id, v], key) => s.put({ key, store: st, id: String(id), data: v, deleted: false }));
       (before || new Set()).forEach(key => {

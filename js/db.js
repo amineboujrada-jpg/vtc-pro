@@ -6,8 +6,8 @@ const APP_VERSION = "vtcpro-v106"; // numéro technique (cache) : même valeur q
 // Version affichée : +0,01 à chaque mise à jour publiée (1.47 → 1.48 → 1.49…), notée dans le cahier des charges
 const APP_LABEL = "2.01";
 const APP_BUILD = "2026-12-01"; // date de la dernière mise à jour
-const DB_NAME = "vtc-pro", DB_VER = 3; // base différente de l'appli VTC d'origine
-const DATA_STORES = ["days", "depenses", "weeks", "settings", "resas"];
+const DB_NAME = "vtc-pro", DB_VER = 4; // base différente de l'appli VTC d'origine
+const DATA_STORES = ["days", "depenses", "weeks", "settings", "resas", "versements"];
 let idb = null;
 function openDb() {
   return new Promise((res, rej) => {
@@ -20,6 +20,7 @@ function openDb() {
       if (!d.objectStoreNames.contains("meta")) d.createObjectStore("meta", { keyPath: "k" });
       if (!d.objectStoreNames.contains("settings")) d.createObjectStore("settings", { keyPath: "id" }); // réglages de l'activité (plateformes, rattachement, assurance)
       if (!d.objectStoreNames.contains("resas")) d.createObjectStore("resas", { keyPath: "id" }); // réservations
+      if (!d.objectStoreNames.contains("versements")) d.createObjectStore("versements", { keyPath: "id" }); // versements faits à l'URSSAF et aux impôts
       if (!d.objectStoreNames.contains("outbox")) d.createObjectStore("outbox", { keyPath: "key" }); // modifications à envoyer au serveur
     };
     r.onsuccess = () => res(r.result);
@@ -40,9 +41,10 @@ const put = (store, v) => tx(store, "readwrite", s => s.put(v)).then(r => { if (
 const del = (store, k) => tx(store, "readwrite", s => s.delete(k)).then(r => { if (store !== "meta") { markDirty(); queue(store, k, null, true); } return r; });
 async function replaceAll(data) {
   await new Promise((res, rej) => {
-    const t = idb.transaction(["days", "depenses", "weeks", "settings", "resas"], "readwrite");
+    const t = idb.transaction(["days", "depenses", "weeks", "settings", "resas", "versements"], "readwrite");
     ["days", "depenses", "weeks"].forEach(n => t.objectStore(n).clear());
     if (Array.isArray(data.resas)) { t.objectStore("resas").clear(); data.resas.forEach(v => t.objectStore("resas").put(v)); }
+    if (Array.isArray(data.versements)) { t.objectStore("versements").clear(); data.versements.forEach(v => t.objectStore("versements").put(v)); }
     (data.days || []).forEach(v => t.objectStore("days").put(v));
     (data.depenses || []).forEach(v => t.objectStore("depenses").put(v));
     (data.weeks || []).forEach(v => t.objectStore("weeks").put(v));
@@ -52,10 +54,11 @@ async function replaceAll(data) {
 }
 
 // État en mémoire (copie de la base)
-const S = { days: new Map(), deps: [], weeks: new Map(), meta: {}, cfg: null, resas: [] };
+const S = { days: new Map(), deps: [], weeks: new Map(), meta: {}, cfg: null, resas: [], versements: [] };
 async function loadAll() {
-  const [days, deps, weeks, meta, settings, resas] = await Promise.all([getAll("days"), getAll("depenses"), getAll("weeks"), getAll("meta"), getAll("settings"), getAll("resas")]);
+  const [days, deps, weeks, meta, settings, resas, versements] = await Promise.all([getAll("days"), getAll("depenses"), getAll("weeks"), getAll("meta"), getAll("settings"), getAll("resas"), getAll("versements")]);
   S.resas = resas;
+  S.versements = versements;
   S.cfg = mergeCfg(settings);
   S.days = new Map(days.map(d => [d.date, d]));
   S.deps = deps.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);

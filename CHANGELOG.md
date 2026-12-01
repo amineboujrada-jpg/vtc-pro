@@ -3,6 +3,10 @@
 L'historique complet depuis la première version est dans le cahier des charges.
 Ce fichier reprend les versions à partir de la structuration du dépôt.
 
+## 2.03 — 01/12/2026
+
+- Accueil : la cagnotte URSSAF et impôt tient sur une seule ligne, sous le net du jour, avec « + Versement » à droite. Le texte ne revient plus à la ligne.
+
 ## 2.02 — 01/12/2026
 
 - Création de compte, auto-entrepreneur : versement libératoire (oui ou non) et ACRE (pas d'ACRE, −50 % ou −25 %), avec la date de fin de l'ACRE saisie par le chauffeur. Le rappel des 60 jours y figure en texte.

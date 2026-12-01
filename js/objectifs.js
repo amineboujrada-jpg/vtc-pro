@@ -122,7 +122,7 @@ function openObjectifs(fromMenu) {
 function exportMois(ms) {
   const me = monthEnd(ms), from = iso(ms), to = iso(me), w = periodDetail(ms, me);
   const rec = platRows(w.plat);                                   // [libellé, montant, clé]
-  const deps = S.deps.filter(x => x.date >= from && x.date <= to && x.cat !== "Démarrage").sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+  const deps = S.deps.filter(x => x.date >= from && x.date <= to && !estHorsCharges(x)).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
   // Total par groupe puis par catégorie, d'après les dépenses datées du mois
   const groups = new Map();
   deps.forEach(x => { const g = grpInfo(catGrp(x.cat)).t; if (!groups.has(g)) groups.set(g, new Map()); const m = groups.get(g), k = catLbl(x.cat); m.set(k, r2((m.get(k) || 0) + x.montant)); });

@@ -17,7 +17,7 @@ function periodDetail(start, end) {
     if (h > 0 && km > 0) { w.bothH += h; w.bothKm += km; } // vitesse : seulement les jours avec heures ET km
     w.days.push({ date, r, h, km, c, re });
   }
-  S.deps.forEach(x => { if (x.cat !== "Démarrage" && !DAY_DEP_CATS.includes(x.cat)) w.autres += depShare(x, from, to); });
+  S.deps.forEach(x => { if (!estHorsCharges(x) && !DAY_DEP_CATS.includes(x.cat)) w.autres += depShare(x, from, to); });
   // Un plein sert plusieurs jours : carburant et repas sont rapportés à la période, pas au jour
   w.hNet = w.hCa - (w.ca ? (w.carb + w.repas) * w.hCa / w.ca : 0);
   w.kmCarb = w.ca ? w.carb * w.kmCa / w.ca : 0;
@@ -340,7 +340,7 @@ function renderStats() {
   const plat = platRows(P.plat).map(([n, s]) => [esc(n), s]);
   const depIn = c => S.deps.filter(x => x.cat === c).reduce((a, x) => a + depShare(x, fromIsoS, today), 0);
   const byGrp = {};
-  S.deps.forEach(x => { if (x.cat !== "Démarrage" && !DAY_DEP_CATS.includes(x.cat)) { const a = depShare(x, fromIsoS, today); if (a) {
+  S.deps.forEach(x => { if (!estHorsCharges(x) && !DAY_DEP_CATS.includes(x.cat)) { const a = depShare(x, fromIsoS, today); if (a) {
     const k = STATUT_CATS.includes(x.cat) ? "c:" + x.cat : catGrp(x.cat), g = byGrp[k] || (byGrp[k] = { s: 0, det: {} }); g.s += a; g.det[catLbl(x.cat)] = (g.det[catLbl(x.cat)] || 0) + a; } } });
   const detTxt = det => Object.entries(det).sort((a, b) => b[1] - a[1]).map(([n, s]) => `${esc(n)} ${eur0(s)}`).join(" · ");
   const ch = [["Carburant", P.carb], ["Repas / café", P.repas]].concat(Object.entries(byGrp).sort((a, b) => b[1].s - a[1].s)

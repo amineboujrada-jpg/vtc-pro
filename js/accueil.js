@@ -17,7 +17,7 @@ const onbDefault = () => ({
   type: "", nom: "", commission: "", taux: "", provision: "",
   veh: "", carNom: "", carDate: todayIso(), carPrix: "", carAns: "3", carRev: "", loyer: "", periode: "mois", assurInclus: false,
   plats: Object.fromEntries(PLAT_CATALOG.map(p => [p.k, p.k === "uber" || p.k === "bolt"])),
-  autre: "", prixL: "", conso: ""
+  autre: "", prixL: "", conso: "", vl: false, acre: "non", acreFin: ""
 });
 const onbSlug = t => "p_" + t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "").slice(0, 20);
 
@@ -35,7 +35,7 @@ function openOnboarding() {
     if (step === 1) { val("oNom", "carNom"); val("oDate", "carDate"); val("oPrix", "carPrix"); val("oAns", "carAns"); val("oRev", "carRev"); val("oLoyer", "loyer"); if ($("oAss")) d.assurInclus = isOn("oAss"); }
     if (step === 2) { PLAT_CATALOG.forEach(p => (d.plats[p.k] = isOn("op-" + p.k))); val("oAutre", "autre"); }
     if (step === 3) { val("oPrixL", "prixL"); val("oConso", "conso"); }
-    if (step === 4) { val("oRatNom", "nom"); val("oCom", "commission"); val("oTaux", "taux"); val("oProv", "provision"); }
+    if (step === 4) { val("oRatNom", "nom"); val("oCom", "commission"); val("oTaux", "taux"); val("oProv", "provision"); if ($("oVl")) { d.vl = isOn("oVl"); val("oAcreFin", "acreFin"); } }
   };
 
   // Message d'erreur de l'étape, ou rien si elle est valide
@@ -66,7 +66,11 @@ function openOnboarding() {
         if (!d.nom.trim()) return "Tape le nom de ta société de rattachement.";
         return parse(d.commission) > 0 ? null : "Tape la commission par semaine.";
       }
-      if (d.type === "auto") return d.taux.trim() && parse(d.taux) >= 0 && parse(d.taux) <= 60 ? null : "Tape le taux de cotisations (entre 0 et 60).";
+      if (d.type === "auto") {
+        if (!(d.taux.trim() && parse(d.taux) >= 0 && parse(d.taux) <= 60)) return "Tape le taux de cotisations (entre 0 et 60).";
+        if (d.acre !== "non" && !/^\d{4}-\d{2}-\d{2}$/.test(d.acreFin)) return "Indique la date de fin de l'ACRE.";
+        return null;
+      }
       return d.provision.trim() && parse(d.provision) >= 0 && parse(d.provision) <= 90 ? null : "Tape un pourcentage entre 0 et 90.";
     }
     return null;
@@ -117,7 +121,14 @@ function openOnboarding() {
       if (d.type === "auto") return `<h3>Auto-entrepreneur</h3>
           <label class="fl" for="oTaux">Taux de cotisations URSSAF (%)</label>
           <input id="oTaux" type="text" inputmode="decimal" autocomplete="off" placeholder="ex. 24,6" value="${esc(d.taux)}">
-          <div class="cur" style="margin-top:6px">ACRE et versement libératoire se règlent ensuite dans ☰ → Mon statut.</div>`;
+          ${tgl("oVl", d.vl, "Versement libératoire", "1,7 % du CA, payé avec les cotisations")}
+          <div class="pair-lbl" style="margin-top:14px">ACRE (aide à la création)</div>
+          <div class="seg three" role="radiogroup" aria-label="ACRE">${[["non", "Pas d'ACRE"], ["50", "− 50 %"], ["25", "− 25 %"]].map(([id, l]) => `<button type="button" role="radio" data-acre="${id}" aria-checked="${d.acre === id}">${l}</button>`).join("")}</div>
+          <div class="cur" style="margin-top:6px">La demande d'ACRE se fait au plus tard 60 jours après le début de l'activité.</div>
+          <div id="onbAcreRow" ${d.acre === "non" ? "hidden" : ""}>
+            <label class="fl" for="oAcreFin">ACRE jusqu'au</label>
+            <input id="oAcreFin" class="small" type="date" value="${esc(d.acreFin)}">
+          </div>`;
       return `<h3>Société</h3>
           <label class="fl" for="oProv">Part à mettre de côté pour impôts et charges (%)</label>
           <input id="oProv" type="text" inputmode="decimal" autocomplete="off" placeholder="ex. 25" value="${esc(d.provision)}">`;
@@ -125,7 +136,7 @@ function openOnboarding() {
     // récapitulatif
     const platsOk = PLAT_CATALOG.filter(p => d.plats[p.k]).map(p => p.t).concat(d.autre.trim() ? [d.autre.trim()] : []);
     const detail = d.type === "salarie" ? `Commission ${esc(d.nom)} · ${esc(d.commission)} € / semaine`
-      : d.type === "auto" ? `Cotisations URSSAF · ${esc(d.taux)} %` : `Part de côté · ${esc(d.provision)} %`;
+      : d.type === "auto" ? `Cotisations URSSAF · ${esc(d.taux)} %${d.vl ? " · versement libératoire" : ""}${d.acre !== "non" ? " · ACRE −" + d.acre + " %" : ""}` : `Part de côté · ${esc(d.provision)} %`;
     const veh = d.veh === "location" ? `En location · ${esc(d.loyer)} € ${d.periode === "semaine" ? "/ semaine" : "/ mois"}`
       : `${esc(d.carNom)} · achetée ${esc(d.carPrix)} €`;
     return `<h3>C'est presque prêt</h3>
@@ -153,6 +164,8 @@ function openOnboarding() {
       $("onbAchat").hidden = d.veh !== "achat"; $("onbLoc").hidden = d.veh !== "location";
     }));
     sh.querySelectorAll("[data-per]").forEach(b => (b.onclick = () => { d.periode = b.dataset.per; sh.querySelectorAll("[data-per]").forEach(x => x.setAttribute("aria-checked", String(x === b))); }));
+    sh.querySelectorAll("[data-acre]").forEach(b => (b.onclick = () => { d.acre = b.dataset.acre; sh.querySelectorAll("[data-acre]").forEach(x => x.setAttribute("aria-checked", String(x === b))); if ($("onbAcreRow")) $("onbAcreRow").hidden = d.acre === "non"; }));
+    if (step === 4 && d.type === "auto" && $("oVl")) flip("oVl");
     if (step === 1 && $("oAss")) flip("oAss");
     if (step === 2) PLAT_CATALOG.forEach(p => flip("op-" + p.k));
     if ($("onbNext")) $("onbNext").onclick = next;
@@ -178,7 +191,12 @@ function openOnboarding() {
     read();
     const n = cfg(), monIso = iso(monday(new Date()));
     n.statut = { ...n.statut, type: d.type, depuis: monIso };
-    if (d.type === "auto") n.statut.taux = r2(parse(d.taux));
+    if (d.type === "auto") {
+      n.statut.taux = r2(parse(d.taux));
+      n.statut.vl = !!d.vl;
+      n.statut.acre = d.acre;
+      n.statut.acreFin = d.acre !== "non" ? d.acreFin : "";
+    }
     if (d.type === "societe") n.statut.provision = r2(parse(d.provision));
     n.rattach = d.type === "salarie" ? { on: true, nom: d.nom.trim(), montant: r2(parse(d.commission)), depuis: monIso } : { on: false, nom: "", montant: 0, depuis: monIso };
     if (d.veh === "location") n.vehicule = { ...n.vehicule, type: "location", loyer: r2(parse(d.loyer)), periode: d.periode, assurInclus: d.assurInclus, depuis: monIso };

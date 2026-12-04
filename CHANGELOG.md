@@ -3,6 +3,10 @@
 L'historique complet depuis la première version est dans le cahier des charges.
 Ce fichier reprend les versions à partir de la structuration du dépôt.
 
+## 2.04 — 04/12/2026
+
+- Démarrage plus rapide : la copie de l'appli du téléphone s'affiche tout de suite, au lieu d'attendre jusqu'à 4 secondes le réseau à chaque ouverture. La version en ligne se met à jour en arrière-plan.
+
 ## 2.03 — 01/12/2026
 
 - Accueil : la cagnotte URSSAF et impôt tient sur une seule ligne, sous le net du jour, avec « + Versement » à droite. Le texte ne revient plus à la ligne.

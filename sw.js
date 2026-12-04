@@ -1,6 +1,6 @@
 // Service worker : garde l'appli dans le téléphone pour qu'elle marche hors ligne.
 // Change VERSION à chaque mise à jour de l'appli.
-const VERSION = "vtcpro-v108";
+const VERSION = "vtcpro-v109";
 // Tous les fichiers de l'appli : à compléter si un fichier est ajouté dans css/ ou js/
 const FILES = [
   "./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png",
@@ -42,11 +42,12 @@ self.addEventListener("fetch", e => {
     const cached = await cache.match(req, { ignoreSearch: true }) || (isPage ? await cache.match("./index.html") : undefined);
     const fresh = fetch(req, { cache: "no-cache" }).then(res => { if (res && res.ok) cache.put(isPage ? "./index.html" : req, res.clone()); return res; });
     if (isPage || isCode) {
-      // Page et code de l'appli : toujours la version en ligne si internet répond (4 s max), sinon la copie du téléphone
-      // (le code suit la page : jamais une page récente avec un ancien fichier js ou css)
-      const timeout = new Promise(r => setTimeout(() => r(null), 4000));
-      const net = await Promise.race([fresh.catch(() => null), timeout]);
-      return net || cached || fresh;
+      // Page et code de l'appli : la copie du téléphone s'affiche tout de suite, sans attendre le réseau.
+      // La version en ligne est mise à jour en arrière-plan pour la prochaine ouverture.
+      // Une mise à jour change VERSION : le cache de la nouvelle version contient tous les fichiers dès l'installation,
+      // donc page et code restent cohérents (jamais une page récente avec un ancien fichier js ou css).
+      if (cached) { fresh.catch(() => {}); return cached; }
+      return fresh;
     }
     fresh.catch(() => {});
     return cached || fresh;

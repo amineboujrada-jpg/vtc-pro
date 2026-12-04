@@ -2,10 +2,10 @@
 "use strict";
 
 // ================= BASE DE DONNÉES (IndexedDB, dans le téléphone) =================
-const APP_VERSION = "vtcpro-v108"; // numéro technique (cache) : même valeur que VERSION dans sw.js
+const APP_VERSION = "vtcpro-v109"; // numéro technique (cache) : même valeur que VERSION dans sw.js
 // Version affichée : +0,01 à chaque mise à jour publiée (1.47 → 1.48 → 1.49…), notée dans le cahier des charges
-const APP_LABEL = "2.03";
-const APP_BUILD = "2026-12-01"; // date de la dernière mise à jour
+const APP_LABEL = "2.04";
+const APP_BUILD = "2026-12-04"; // date de la dernière mise à jour
 const DB_NAME = "vtc-pro", DB_VER = 4; // base différente de l'appli VTC d'origine
 const DATA_STORES = ["days", "depenses", "weeks", "settings", "resas", "versements"];
 let idb = null;

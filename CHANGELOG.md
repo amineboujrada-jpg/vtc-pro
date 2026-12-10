@@ -3,6 +3,11 @@
 L'historique complet depuis la première version est dans le cahier des charges.
 Ce fichier reprend les versions à partir de la structuration du dépôt.
 
+## 2.05 — 10/12/2026
+
+- Synchro : si l'envoi échoue (réseau instable, serveur indisponible), l'appli réessaie toute seule, avec une attente qui double à chaque échec (10 s, 20 s, 40 s… au plus 5 min). Rien n'est perdu : les modifications restent dans la file jusqu'au succès.
+- Sécurité (base de données) : les fonctions techniques de la base ne sont plus accessibles sans être connecté. Aucun changement visible pour le chauffeur.
+
 ## 2.04 — 04/12/2026
 
 - Démarrage plus rapide : la copie de l'appli du téléphone s'affiche tout de suite, au lieu d'attendre jusqu'à 4 secondes le réseau à chaque ouverture. La version en ligne se met à jour en arrière-plan.

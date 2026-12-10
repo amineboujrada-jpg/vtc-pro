@@ -223,12 +223,15 @@ const cloud = {
       await cloud.push();
       const n = await cloud.pull();
       if (n) { await loadAll(); if (!$("sheet").classList.contains("open")) renderAll(); markDirty(); }
-      cloud.err = null; cloud.last = Date.now(); cloud.pulled = cloud.session && cloud.session.user.id;
+      cloud.err = null; cloud.retries = 0; cloud.last = Date.now(); cloud.pulled = cloud.session && cloud.session.user.id;
       runAuto(); // premier réglage d'un nouveau compte (après la première synchro)
       if (!silent) toast("Synchronisé" + (n ? ` · ${n} mise(s) à jour reçue(s)` : ""));
     } catch (e) {
       if (e instanceof AuthError) { cloud.busy = false; cloud.expired(); return; }
       cloud.err = frErr(e && e.message);
+      // nouvel essai automatique avec attente croissante (10 s, 20 s, 40 s… plafonnée à 5 min) : les modifs restent dans la file
+      cloud.retries = (cloud.retries || 0) + 1;
+      cloud.schedule(Math.min(300000, 5000 * 2 ** Math.min(cloud.retries, 6)));
       if (!silent) toast("Synchro impossible : " + cloud.err, true);
     } finally {
       cloud.busy = false; await cloud.refreshCount();

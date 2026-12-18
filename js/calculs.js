@@ -154,16 +154,19 @@ function odoNow(from, base) { // dernier compteur connu (depuis la date « from 
   let km = b.km; S.days.forEach((d, date) => { if (date > b.date && odoOf(d) == null) km += v(d, "km"); });
   return Math.round(km);
 }
-// Dernier entretien saisi dans la liste (Véhicule → Entretien, avec son kilométrage) : s'il est plus récent
-// que celui des Réglages, il devient la référence du rappel (sinon l'alerte reste affichée après un entretien fait)
-function entRef(e) {
-  if (!e.lastDate) return e; // rappel pas encore réglé : on ne l'active pas à partir de la liste seule
-  const last = entList().filter(x => !entKmMissing(x) && x.date >= e.lastDate)
+// Un entretien saisi dans la liste (avec son kilométrage) plus récent que celui des Réglages devient la référence
+// du rappel. Appelée à l'enregistrement de l'entretien : après, les Réglages restent la seule référence.
+async function entSyncRef() {
+  const e = entCfg(); if (!e.lastDate) return; // rappel pas réglé : on ne l'active pas à partir de la liste seule
+  const last = entList().filter(x => !entKmMissing(x) && x.date > e.lastDate)
     .sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.km - a.km)[0];
-  return last ? { ...e, lastDate: last.date, lastKm: Math.round(last.km) } : e;
+  if (!last) return;
+  const n = cfg();
+  n.entretien = { ...e, lastDate: last.date, lastKm: Math.round(last.km), hist: [{ date: e.lastDate, km: e.lastKm }].concat(e.hist).slice(0, 10) };
+  await saveCfg(n);
 }
 function entState() {
-  const e = entRef(entCfg()); if (!(e.intervalle > 0) || !e.lastDate) return null;
+  const e = entCfg(); if (!(e.intervalle > 0) || !e.lastDate) return null;
   const cur = odoNow(e.lastDate, { date: e.lastDate, km: e.lastKm }), fait = Math.max(0, cur - e.lastKm), reste = e.intervalle - fait;
   // rythme : km des 28 derniers jours
   const t = todayIso(), a = iso(addDays(fromIso(t), -27)); let km28 = 0;
@@ -204,7 +207,8 @@ function renderEnt() {
   $("menuBtn").classList.toggle("due", al.length > 0 || virAFaire() > 0); $("menuBtn").classList.toggle("alert", over);
   if (!box) return;
   box.innerHTML = al.map(a => `<button class="entpill ${a.level}" data-veh-alert title="${esc(a.s)}">${icon(a.k === "ct" ? "check" : "tool")}${esc(a.pill)}</button>`).join(" ");
-  box.querySelectorAll("[data-veh-alert]").forEach(b => (b.onclick = () => openVehicule()));
+  // entretien et visite technique sont dans l'onglet Entretien : on l'ouvre directement
+  box.querySelectorAll("[data-veh-alert]").forEach(b => (b.onclick = () => { vehTab = "entretien"; openVehicule(); }));
 }
 // Chaque alerte n'est montrée qu'une fois par étape (bientôt / dépassé)
 async function entNotify() {

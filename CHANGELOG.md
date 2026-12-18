@@ -3,9 +3,10 @@
 L'historique complet depuis la première version est dans le cahier des charges.
 Ce fichier reprend les versions à partir de la structuration du dépôt.
 
-## 2.06 — 18/12/2026
+## 2.07 — 18/12/2026
 
-- Rappel d'entretien : un entretien saisi dans la liste (Véhicule → Entretien, avec son kilométrage) devient la référence du rappel s'il est plus récent que celui des Réglages. L'alerte « Entretien dépassé » ne reste plus affichée après un entretien fait.
+- Rappel d'entretien : un entretien saisi dans la liste (Véhicule → Entretien, avec son kilométrage) devient la référence du rappel au moment de l'enregistrement s'il est plus récent que celui des Réglages. Les Réglages restent ensuite la seule référence, donc leurs changements s'appliquent.
+- La pastille « Entretien dépassé » ou « Visite technique » ouvre l'onglet Entretien (et non plus Voiture).
 
 ## 2.05 — 10/12/2026
 

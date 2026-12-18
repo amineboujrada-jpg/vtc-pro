@@ -244,6 +244,7 @@ function openEntretien(x) {
     try {
       await put("depenses", rec);
       S.deps = S.deps.filter(d => d.id !== rec.id).concat(rec).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+      await entSyncRef();
       vehTab = "entretien"; closeSheet(); renderAll(); openVehicule(); toast(x ? "Entretien modifié" : "Entretien ajouté");
     } catch (_) { toast("Enregistrement impossible", true); }
   };

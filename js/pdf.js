@@ -62,7 +62,10 @@ async function resaPdf(r) {
 // Les informations de l'exploitant sont maintenant dans « Statut et société » (page fusionnée)
 function openSociete(back) { return openStatut(back); }
 // Semaines terminées dont les montants ne sont pas encore saisis (rappel dans le menu)
-const virAFaire = () => weekList().filter(w => weekEnded(w) && !(weekCalc(w).ca > 0)).length; // la semaine en cours n'est pas « à remplir »
+// Une semaine terminée est « à remplir » seulement si le Journal a du chiffre d'affaires pour elle :
+// une semaine sans aucun CA n'est pas demandée (l'assurance reste comptée comme avant). La semaine en cours n'est pas comptée.
+const virAFaire = () => weekList().filter(w => weekEnded(w) && !(weekCalc(w).ca > 0)
+  && Object.values(journalWeekCa(w)).some(x => x > 0)).length;
 
 const CH_FIELDS = [
   { k: "carburant", t: "Carburant", g: "ch", charge: true, chips: [20, 30, 40, 50] },

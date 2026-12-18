@@ -3,6 +3,10 @@
 L'historique complet depuis la première version est dans le cahier des charges.
 Ce fichier reprend les versions à partir de la structuration du dépôt.
 
+## 2.08 — 19/12/2026
+
+- Virements : une semaine terminée sans aucun chiffre d'affaires au Journal n'est plus comptée « à remplir ». L'assurance reste comptée comme avant.
+
 ## 2.07 — 18/12/2026
 
 - Rappel d'entretien : un entretien saisi dans la liste (Véhicule → Entretien, avec son kilométrage) devient la référence du rappel au moment de l'enregistrement s'il est plus récent que celui des Réglages. Les Réglages restent ensuite la seule référence, donc leurs changements s'appliquent.

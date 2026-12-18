@@ -3,6 +3,10 @@
 L'historique complet depuis la première version est dans le cahier des charges.
 Ce fichier reprend les versions à partir de la structuration du dépôt.
 
+## 2.06 — 18/12/2026
+
+- Rappel d'entretien : un entretien saisi dans la liste (Véhicule → Entretien, avec son kilométrage) devient la référence du rappel s'il est plus récent que celui des Réglages. L'alerte « Entretien dépassé » ne reste plus affichée après un entretien fait.
+
 ## 2.05 — 10/12/2026
 
 - Synchro : si l'envoi échoue (réseau instable, serveur indisponible), l'appli réessaie toute seule, avec une attente qui double à chaque échec (10 s, 20 s, 40 s… au plus 5 min). Rien n'est perdu : les modifications restent dans la file jusqu'au succès.

@@ -154,8 +154,16 @@ function odoNow(from, base) { // dernier compteur connu (depuis la date « from 
   let km = b.km; S.days.forEach((d, date) => { if (date > b.date && odoOf(d) == null) km += v(d, "km"); });
   return Math.round(km);
 }
+// Dernier entretien saisi dans la liste (Véhicule → Entretien, avec son kilométrage) : s'il est plus récent
+// que celui des Réglages, il devient la référence du rappel (sinon l'alerte reste affichée après un entretien fait)
+function entRef(e) {
+  if (!e.lastDate) return e; // rappel pas encore réglé : on ne l'active pas à partir de la liste seule
+  const last = entList().filter(x => !entKmMissing(x) && x.date >= e.lastDate)
+    .sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.km - a.km)[0];
+  return last ? { ...e, lastDate: last.date, lastKm: Math.round(last.km) } : e;
+}
 function entState() {
-  const e = entCfg(); if (!(e.intervalle > 0) || !e.lastDate) return null;
+  const e = entRef(entCfg()); if (!(e.intervalle > 0) || !e.lastDate) return null;
   const cur = odoNow(e.lastDate, { date: e.lastDate, km: e.lastKm }), fait = Math.max(0, cur - e.lastKm), reste = e.intervalle - fait;
   // rythme : km des 28 derniers jours
   const t = todayIso(), a = iso(addDays(fromIso(t), -27)); let km28 = 0;

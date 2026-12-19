@@ -158,7 +158,7 @@ function odoNow(from, base) { // dernier compteur connu (depuis la date « from 
 // du rappel. Appelée à l'enregistrement de l'entretien : après, les Réglages restent la seule référence.
 async function entSyncRef() {
   const e = entCfg(); if (!e.lastDate) return; // rappel pas réglé : on ne l'active pas à partir de la liste seule
-  const last = entList().filter(x => !entKmMissing(x) && x.date > e.lastDate)
+  const last = entList().filter(x => !entKmMissing(x) && x.date >= e.lastDate)
     .sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.km - a.km)[0];
   if (!last) return;
   const n = cfg();

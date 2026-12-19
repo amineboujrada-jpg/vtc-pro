@@ -3,6 +3,10 @@
 L'historique complet depuis la première version est dans le cahier des charges.
 Ce fichier reprend les versions à partir de la structuration du dépôt.
 
+## 2.09 — 19/12/2026
+
+- Rappel d'entretien : une correction du kilométrage d'un entretien daté du même jour que le rappel est maintenant reprise par le rappel.
+
 ## 2.08 — 19/12/2026
 
 - Virements : une semaine terminée sans aucun chiffre d'affaires au Journal n'est plus comptée « à remplir ». L'assurance reste comptée comme avant.

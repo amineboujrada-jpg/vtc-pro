@@ -23,53 +23,66 @@ function shHours(from, to) {
   return h;
 }
 
-// Image 1080 × 1080 aux couleurs de l'appli (thème sombre). VTC Rentable en petit, en bas.
+// Image 1080 × 1080 dans le style de l'onglet Mise à jour : fond sombre, cartes arrondies, vert pour le net.
 function drawBilan(cv, p, t) {
   const W = 1080, H = 1080, c = cv.getContext("2d");
   cv.width = W; cv.height = H;
-  const FG = "#F1F2F5", MUTED = "#9AA2B1", SURF = "#191C24", NET = "#3CCF7D", NEG = "#FF6B6B", ORANGE = "#F2A43A", BG = "#0F1116";
+  const BG = "#0F1116", SURF = "#191C24", SURF2 = "#222632", LINE = "#2C3140", FG = "#F1F2F5", MUTED = "#9AA2B1",
+    NET = "#3CCF7D", NEG = "#FF6B6B", ORANGE = "#F2A43A", ACCENT = "#4A78F0";
   const font = (w, s) => `${w} ${s}px -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`;
+  const rr = (x, y, w, h, r, fill, stroke) => {
+    c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+    if (fill) { c.fillStyle = fill; c.fill(); }
+    if (stroke) { c.strokeStyle = stroke; c.lineWidth = 2; c.stroke(); }
+  };
 
   c.fillStyle = BG; c.fillRect(0, 0, W, H);
+  c.textBaseline = "alphabetic"; c.textAlign = "left";
 
-  // Marque : « VTC » blanc avec soulignement orange, comme le logo
-  c.fillStyle = FG; c.font = font(800, 76); c.textBaseline = "alphabetic"; c.textAlign = "left";
-  c.fillText("VTC", 80, 140);
+  // En-tête : marque à gauche, période à droite (même logique que la barre de jour de l'appli)
+  c.fillStyle = FG; c.font = font(800, 60); c.fillText("VTC", 64, 110);
   const lw = c.measureText("VTC").width;
-  c.fillStyle = ORANGE; c.fillRect(80, 156, lw, 9);
-  c.fillStyle = FG; c.font = font(700, 44); c.fillText("Rentable", 80 + lw + 24, 140);
+  c.fillStyle = ORANGE; c.fillRect(64, 124, lw, 7);
+  c.fillStyle = FG; c.font = font(700, 40); c.fillText("Rentable", 64 + lw + 16, 110);
+  const pl = p.label.toUpperCase();
+  c.font = font(700, 30); const pw = c.measureText(pl).width + 40;
+  rr(W - 64 - pw, 66, pw, 56, 28, SURF2, LINE);
+  c.fillStyle = ACCENT; c.fillText(pl, W - 64 - pw + 20, 104);
 
-  // Période et nombre de jours travaillés
-  c.textAlign = "right";
-  c.fillStyle = MUTED; c.font = font(600, 34); c.fillText(p.label.toUpperCase(), W - 80, 120);
-  c.fillStyle = FG; c.font = font(600, 36); c.fillText(p.titre, W - 80, 170);
-  c.fillStyle = MUTED; c.font = font(500, 30); c.fillText(`${t.jours} jour${t.jours > 1 ? "s" : ""} travaillé${t.jours > 1 ? "s" : ""}`, W - 80, 215);
-  c.textAlign = "left";
+  // Titre de la période
+  c.fillStyle = FG; c.font = font(800, 58); c.fillText(p.titre, 64, 210);
+  c.fillStyle = MUTED; c.font = font(500, 32); c.fillText(`${t.jours} jour${t.jours > 1 ? "s" : ""} travaillé${t.jours > 1 ? "s" : ""}`, 64, 258);
 
-  // Revenu net : le chiffre principal
-  c.fillStyle = MUTED; c.font = font(500, 38); c.fillText("Revenu net", 80, 330);
+  // Carte principale : revenu net
+  rr(64, 296, W - 128, 380, 40, SURF, LINE);
+  c.fillStyle = MUTED; c.font = font(700, 30); c.fillText("REVENU NET", 110, 352);
   const net = Math.round(t.net), txt = net.toLocaleString("fr-FR") + " €";
-  let size = 240; c.font = font(800, size);
-  while (c.measureText(txt).width > 920 && size > 120) { size -= 10; c.font = font(800, size); }
-  c.fillStyle = net < 0 ? NEG : NET; c.fillText(txt, 80, 330 + size * 0.85);
+  let size = 230; c.font = font(800, size);
+  while (c.measureText(txt).width > W - 240 && size > 110) { size -= 10; c.font = font(800, size); }
+  c.fillStyle = net < 0 ? NEG : NET; c.fillText(txt, 110, 560);
+  c.fillStyle = MUTED; c.font = font(500, 32);
+  c.fillText(`CA ${eur0(t.ca)}  ·  Charges ${eur0(t.charges)}`, 110, 626);
 
-  // Tuiles : deux lignes de trois, toujours les mêmes emplacements (« – » si pas de donnée)
-  const tile = (x, y, w, h, lab, val) => {
-    c.fillStyle = SURF; c.fillRect(x, y, w, h);
-    c.fillStyle = MUTED; c.font = font(500, 28); c.fillText(lab, x + 28, y + 48);
-    c.fillStyle = FG; c.font = font(700, 46); c.fillText(val, x + 28, y + 104);
-  };
-  const dash = x => (x == null ? "–" : x);
-  const rowA = [["Chiffre d'affaires", eur0(t.ca)], ["Charges", eur0(t.charges)], ["Heures", t.heures ? fmtH(t.heures) : "–"]];
-  const rowB = [["€ / heure", dash(t.eurH != null ? perKm(t.eurH) : null)], ["€ / km", dash(t.eurKm != null ? perKm(t.eurKm) : null)], ["Km", t.km ? Math.round(t.km).toLocaleString("fr-FR") : "–"]];
-  const gap = 20, w = (920 - 2 * gap) / 3;
-  rowA.forEach(([l, v], i) => tile(80 + i * (w + gap), 400, w, 130, l, v));
-  rowB.forEach(([l, v], i) => tile(80 + i * (w + gap), 550, w, 130, l, v));
+  // Quatre cartes : €/h, €/km, heures, km (« – » si pas saisi)
+  const kpis = [
+    ["€ / HEURE", t.eurH != null ? perKm(t.eurH) : "–"],
+    ["€ / KM", t.eurKm != null ? perKm(t.eurKm) : "–"],
+    ["HEURES", t.heures ? fmtH(t.heures) : "–"],
+    ["KM", t.km ? Math.round(t.km).toLocaleString("fr-FR") + " km" : "–"],
+  ];
+  const gap = 24, kw = (W - 128 - gap) / 2, kh = 170;
+  kpis.forEach(([l, val], i) => {
+    const x = 64 + (i % 2) * (kw + gap), y = 716 + Math.floor(i / 2) * (kh + gap);
+    rr(x, y, kw, kh, 32, SURF, LINE);
+    c.fillStyle = MUTED; c.font = font(700, 26); c.fillText(l, x + 36, y + 58);
+    c.fillStyle = FG; c.font = font(800, 60); c.fillText(val, x + 36, y + 126);
+  });
 
-  // Pied : site
-  c.fillStyle = FG; c.font = font(700, 40); c.fillText(SHARE_SITE, 80, H - 80);
-  c.fillStyle = MUTED; c.font = font(500, 28); c.textAlign = "right";
-  c.fillText("Estimation d'après mes saisies", W - 80, H - 80);
+  // Pied : site en couleur de l'appli
+  c.fillStyle = ACCENT; c.font = font(800, 44); c.fillText(SHARE_SITE, 64, H - 64);
+  c.fillStyle = MUTED; c.font = font(500, 26); c.textAlign = "right";
+  c.fillText("Estimation d'après mes saisies", W - 64, H - 64);
   c.textAlign = "left";
 }
 
@@ -99,7 +112,7 @@ function openShare(kind) {
     <div class="seg seg3" role="radiogroup" aria-label="Période">
       ${[["jour", "Jour"], ["semaine", "Semaine"], ["mois", "Mois"]].map(([id, l]) => `<button type="button" role="radio" data-per="${id}" aria-checked="${shPer === id}">${l}</button>`).join("")}
     </div>
-    <img id="shImg" alt="Aperçu de l'image à partager" style="width:100%;border-radius:14px;margin:14px 0;display:block">
+    <img id="shImg" alt="Aperçu de l'image à partager" style="width:100%;border-radius:18px;margin:14px 0;display:block">
     <p class="note" id="shNote"></p>
     <div class="stack">
       <button class="btn primary" id="shNative" type="button">Partager l'image</button>
@@ -137,4 +150,13 @@ async function shNative() {
   toast("Partage direct indisponible ici : l'image est téléchargée", false);
 }
 
-$("shareBtn").onclick = () => openShare(shPer);
+// Bouton rond de partage, en bas de l'écran Mise à jour, au-dessus de la barre d'onglets
+(function addShareFab() {
+  const host = $("p-jour"); if (!host || $("shareBtn")) return;
+  const b = document.createElement("button");
+  b.id = "shareBtn"; b.type = "button"; b.className = "share-fab";
+  b.setAttribute("aria-label", "Partager mon bilan en image");
+  b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>`;
+  b.onclick = () => openShare(shPer);
+  host.appendChild(b);
+})();

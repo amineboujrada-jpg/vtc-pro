@@ -1,10 +1,10 @@
 // VTC Rentable — Partager mon bilan (jour, semaine ou mois) en image.
 // L'image est dessinée sur l'appareil (canvas) : rien n'est envoyé à un serveur. Seul ce que le chauffeur choisit de partager sort de l'appli.
 const SHARE_SITE = "vtcrentable.com";
-let shPer = "jour", shCur = null; // période choisie et dernier bilan calculé
+let shPer = "jour", shCur = null, shDate = null; // période choisie, dernier bilan calculé, date de référence (navigable dans la feuille)
 
 function sharePeriod(kind) {
-  const d = fromIso(curDate);
+  const d = fromIso(shDate || curDate);
   if (kind === "semaine") {
     const mon = monday(d), sun = addDays(mon, 6);
     return { kind, from: iso(mon), to: iso(sun), label: "Semaine", titre: `Du ${pad(mon.getDate())}/${pad(mon.getMonth() + 1)} au ${pad(sun.getDate())}/${pad(sun.getMonth() + 1)}` };
@@ -13,7 +13,18 @@ function sharePeriod(kind) {
     const a = new Date(d.getFullYear(), d.getMonth(), 1), b = new Date(d.getFullYear(), d.getMonth() + 1, 0);
     return { kind, from: iso(a), to: iso(b), label: "Mois", titre: `${MOIS[d.getMonth()]} ${d.getFullYear()}` };
   }
-  return { kind: "jour", from: curDate, to: curDate, label: "Jour", titre: d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) };
+  return { kind: "jour", from: iso(d), to: iso(d), label: "Jour", titre: d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) };
+}
+
+// Passe à la période précédente (-1) ou suivante (+1) : jour, semaine ou mois. Pas au-delà d'aujourd'hui.
+function shStep(dir) {
+  const d = fromIso(shDate || curDate);
+  let n;
+  if (shPer === "semaine") n = addDays(d, 7 * dir);
+  else if (shPer === "mois") n = new Date(d.getFullYear(), d.getMonth() + dir, 1);
+  else n = addDays(d, dir);
+  if (dir > 0 && iso(n) > todayIso()) return;
+  shDate = iso(n); renderShare(shPer);
 }
 
 // Heures saisies sur la période (le total d'heures n'est pas renvoyé par periodTotals)
@@ -106,11 +117,16 @@ function shDownload(blob, name) {
 
 // Feuille de partage : choix de la période, aperçu de l'image, puis l'envoi de l'image
 function openShare(kind) {
-  shPer = kind || shPer;
+  shPer = kind || shPer; shDate = curDate; // on part de la date affichée dans l'appli, puis on peut la changer dans la feuille
   openSheet(`
     <h3>Partager mon bilan</h3>
     <div class="seg seg3" role="radiogroup" aria-label="Période">
       ${[["jour", "Jour"], ["semaine", "Semaine"], ["mois", "Mois"]].map(([id, l]) => `<button type="button" role="radio" data-per="${id}" aria-checked="${shPer === id}">${l}</button>`).join("")}
+    </div>
+    <div class="shnav" style="display:grid;grid-template-columns:48px 1fr 48px;align-items:center;gap:8px;margin:12px 0 4px">
+      <button class="icon-btn" id="shPrev" type="button" aria-label="Période précédente">‹</button>
+      <div id="shTitre" style="text-align:center;font-weight:700;text-transform:capitalize"></div>
+      <button class="icon-btn" id="shNext" type="button" aria-label="Période suivante">›</button>
     </div>
     <img id="shImg" alt="Aperçu de l'image à partager" style="width:100%;border-radius:18px;margin:14px 0;display:block">
     <p class="note" id="shNote"></p>
@@ -121,6 +137,8 @@ function openShare(kind) {
     <p class="note">Sur téléphone, « Partager l'image » ouvre WhatsApp, Facebook ou une autre appli avec l'image jointe. Sur ordinateur, télécharge l'image puis joins-la dans WhatsApp ou Facebook.</p>`, "shNative");
 
   document.querySelectorAll("#sheet [data-per]").forEach(b => (b.onclick = () => renderShare(b.dataset.per)));
+  $("shPrev").onclick = () => shStep(-1);
+  $("shNext").onclick = () => shStep(1);
   $("shNative").onclick = shNative;
   $("shDl").onclick = async () => { if (shCur) shDownload(await shToBlob(shCur.cv), `vtc-rentable-${shCur.p.kind}.png`); };
   renderShare(shPer);
@@ -133,6 +151,16 @@ function renderShare(kind) {
   const vide = shCur.t.ca === 0 && shCur.t.charges === 0;
   $("shNote").textContent = vide ? "Rien à partager sur cette période : saisis d'abord tes recettes." : "";
   ["shNative", "shDl"].forEach(id => ($(id).disabled = vide));
+  $("shTitre").textContent = shCur.p.titre;
+  // Pas de période future au-delà d'aujourd'hui
+  const nxt = shStepDate(1);
+  $("shNext").disabled = nxt > todayIso();
+}
+// Date de la période suivante, sans bloquer (sert à désactiver le bouton « suivant »)
+function shStepDate(dir) {
+  const d = fromIso(shDate || curDate);
+  const n = shPer === "semaine" ? addDays(d, 7 * dir) : shPer === "mois" ? new Date(d.getFullYear(), d.getMonth() + dir, 1) : addDays(d, dir);
+  return iso(n);
 }
 
 async function shNative() {
@@ -150,13 +178,13 @@ async function shNative() {
   toast("Partage direct indisponible ici : l'image est téléchargée", false);
 }
 
-// Bouton rond de partage, en bas de l'écran Mise à jour, au-dessus de la barre d'onglets
+// Bouton rond de partage, en bas de l'écran, au-dessus de la barre d'onglets (sur tous les écrans)
 (function addShareFab() {
-  const host = $("p-jour"); if (!host || $("shareBtn")) return;
+  if ($("shareBtn")) return;
   const b = document.createElement("button");
   b.id = "shareBtn"; b.type = "button"; b.className = "share-fab";
   b.setAttribute("aria-label", "Partager mon bilan en image");
   b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>`;
   b.onclick = () => openShare(shPer);
-  host.appendChild(b);
+  document.body.appendChild(b);
 })();

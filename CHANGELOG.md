@@ -3,6 +3,10 @@
 L'historique complet depuis la première version est dans le cahier des charges.
 Ce fichier reprend les versions à partir de la structuration du dépôt.
 
+## 2.10 — 21/12/2026
+
+- Partage du bilan : on peut changer de jour, de semaine ou de mois dans la feuille (‹ ›) avant de partager. Le bouton rond est disponible sur tous les écrans.
+
 ## 2.09 — 21/12/2026
 
 - Partage du bilan : bouton rond en bas de l'écran Mise à jour (Jour, Semaine, Mois). L'image reprend le style de l'appli (revenu net, €/h, €/km, heures, km) et se partage avec l'image jointe, ou se télécharge.

@@ -16,6 +16,13 @@ function sharePeriod(kind) {
   return { kind: "jour", from: curDate, to: curDate, label: "Jour", titre: d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) };
 }
 
+// Heures saisies sur la période (le total d'heures n'est pas renvoyé par periodTotals)
+function shHours(from, to) {
+  let h = 0;
+  S.days.forEach(d => { if (d.date >= from && d.date <= to && v(d, "heures") > 0) h += v(d, "heures"); });
+  return h;
+}
+
 // Image 1080 × 1080 aux couleurs de l'appli (thème sombre). VTC Rentable en petit, en bas.
 function drawBilan(cv, p, t) {
   const W = 1080, H = 1080, c = cv.getContext("2d");
@@ -26,39 +33,38 @@ function drawBilan(cv, p, t) {
   c.fillStyle = BG; c.fillRect(0, 0, W, H);
 
   // Marque : « VTC » blanc avec soulignement orange, comme le logo
-  c.fillStyle = FG; c.font = font(800, 76); c.textBaseline = "alphabetic";
+  c.fillStyle = FG; c.font = font(800, 76); c.textBaseline = "alphabetic"; c.textAlign = "left";
   c.fillText("VTC", 80, 140);
   const lw = c.measureText("VTC").width;
   c.fillStyle = ORANGE; c.fillRect(80, 156, lw, 9);
   c.fillStyle = FG; c.font = font(700, 44); c.fillText("Rentable", 80 + lw + 24, 140);
 
-  // Période
+  // Période et nombre de jours travaillés
   c.textAlign = "right";
   c.fillStyle = MUTED; c.font = font(600, 34); c.fillText(p.label.toUpperCase(), W - 80, 120);
   c.fillStyle = FG; c.font = font(600, 36); c.fillText(p.titre, W - 80, 170);
+  c.fillStyle = MUTED; c.font = font(500, 30); c.fillText(`${t.jours} jour${t.jours > 1 ? "s" : ""} travaillé${t.jours > 1 ? "s" : ""}`, W - 80, 215);
   c.textAlign = "left";
 
   // Revenu net : le chiffre principal
   c.fillStyle = MUTED; c.font = font(500, 38); c.fillText("Revenu net", 80, 330);
   const net = Math.round(t.net), txt = net.toLocaleString("fr-FR") + " €";
-  let size = 260; c.font = font(800, size);
+  let size = 240; c.font = font(800, size);
   while (c.measureText(txt).width > 920 && size > 120) { size -= 10; c.font = font(800, size); }
   c.fillStyle = net < 0 ? NEG : NET; c.fillText(txt, 80, 330 + size * 0.85);
 
-  // Tuiles de détail
+  // Tuiles : deux lignes de trois, toujours les mêmes emplacements (« – » si pas de donnée)
   const tile = (x, y, w, h, lab, val) => {
     c.fillStyle = SURF; c.fillRect(x, y, w, h);
     c.fillStyle = MUTED; c.font = font(500, 28); c.fillText(lab, x + 28, y + 48);
     c.fillStyle = FG; c.font = font(700, 46); c.fillText(val, x + 28, y + 104);
   };
-  const rowA = [["Chiffre d'affaires", eur0(t.ca)], ["Charges", eur0(t.charges)], ["Jours travaillés", String(t.jours)]];
-  const rowB = [];
-  if (t.eurH != null) rowB.push(["€ / heure", perKm(t.eurH)]);
-  if (t.eurKm != null) rowB.push(["€ / km", perKm(t.eurKm)]);
-  if (t.km) rowB.push(["Km", Math.round(t.km).toLocaleString("fr-FR")]);
+  const dash = x => (x == null ? "–" : x);
+  const rowA = [["Chiffre d'affaires", eur0(t.ca)], ["Charges", eur0(t.charges)], ["Heures", t.heures ? fmtH(t.heures) : "–"]];
+  const rowB = [["€ / heure", dash(t.eurH != null ? perKm(t.eurH) : null)], ["€ / km", dash(t.eurKm != null ? perKm(t.eurKm) : null)], ["Km", t.km ? Math.round(t.km).toLocaleString("fr-FR") : "–"]];
   const gap = 20, w = (920 - 2 * gap) / 3;
   rowA.forEach(([l, v], i) => tile(80 + i * (w + gap), 400, w, 130, l, v));
-  rowB.slice(0, 3).forEach(([l, v], i) => tile(80 + i * (w + gap), 550, w, 130, l, v));
+  rowB.forEach(([l, v], i) => tile(80 + i * (w + gap), 550, w, 130, l, v));
 
   // Pied : site
   c.fillStyle = FG; c.font = font(700, 40); c.fillText(SHARE_SITE, 80, H - 80);
@@ -69,6 +75,7 @@ function drawBilan(cv, p, t) {
 
 function shBilan(kind) {
   const p = sharePeriod(kind), t = periodTotals(p.from, p.to);
+  t.heures = shHours(p.from, p.to);
   const cv = document.createElement("canvas"); drawBilan(cv, p, t);
   return { cv, p, t };
 }
@@ -84,7 +91,7 @@ function shDownload(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
-// Feuille de partage : choix de la période, aperçu, puis les envois
+// Feuille de partage : choix de la période, aperçu de l'image, puis l'envoi de l'image
 function openShare(kind) {
   shPer = kind || shPer;
   openSheet(`
@@ -96,15 +103,12 @@ function openShare(kind) {
     <p class="note" id="shNote"></p>
     <div class="stack">
       <button class="btn primary" id="shNative" type="button">Partager l'image</button>
-      <button class="btn ghost" id="shWa" type="button">WhatsApp (avec le texte)</button>
-      <button class="btn ghost" id="shFb" type="button">Facebook</button>
       <button class="btn ghost" id="shDl" type="button">Télécharger l'image</button>
-    </div>`, "shNative");
+    </div>
+    <p class="note">Sur téléphone, « Partager l'image » ouvre WhatsApp, Facebook ou une autre appli avec l'image jointe. Sur ordinateur, télécharge l'image puis joins-la dans WhatsApp ou Facebook.</p>`, "shNative");
 
   document.querySelectorAll("#sheet [data-per]").forEach(b => (b.onclick = () => renderShare(b.dataset.per)));
   $("shNative").onclick = shNative;
-  $("shWa").onclick = () => shCur && window.open("https://wa.me/?text=" + encodeURIComponent(shText(shCur.p, shCur.t)), "_blank");
-  $("shFb").onclick = () => window.open("https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent("https://" + SHARE_SITE), "_blank");
   $("shDl").onclick = async () => { if (shCur) shDownload(await shToBlob(shCur.cv), `vtc-rentable-${shCur.p.kind}.png`); };
   renderShare(shPer);
 }
@@ -115,7 +119,7 @@ function renderShare(kind) {
   $("shImg").src = shCur.cv.toDataURL("image/png");
   const vide = shCur.t.ca === 0 && shCur.t.charges === 0;
   $("shNote").textContent = vide ? "Rien à partager sur cette période : saisis d'abord tes recettes." : "";
-  ["shNative", "shWa", "shFb", "shDl"].forEach(id => ($(id).disabled = vide));
+  ["shNative", "shDl"].forEach(id => ($(id).disabled = vide));
 }
 
 async function shNative() {

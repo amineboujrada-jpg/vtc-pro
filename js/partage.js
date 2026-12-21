@@ -55,14 +55,14 @@ function drawBilan(cv, p, t) {
   c.fillStyle = MUTED; c.font = font(500, 32); c.fillText(`${t.jours} jour${t.jours > 1 ? "s" : ""} travaillé${t.jours > 1 ? "s" : ""}`, 64, 258);
 
   // Carte principale : revenu net
-  rr(64, 296, W - 128, 380, 40, SURF, LINE);
-  c.fillStyle = MUTED; c.font = font(700, 30); c.fillText("REVENU NET", 110, 352);
+  rr(64, 290, W - 128, 330, 40, SURF, LINE);
+  c.fillStyle = MUTED; c.font = font(700, 30); c.fillText("REVENU NET", 110, 344);
   const net = Math.round(t.net), txt = net.toLocaleString("fr-FR") + " €";
   let size = 230; c.font = font(800, size);
   while (c.measureText(txt).width > W - 240 && size > 110) { size -= 10; c.font = font(800, size); }
-  c.fillStyle = net < 0 ? NEG : NET; c.fillText(txt, 110, 560);
+  c.fillStyle = net < 0 ? NEG : NET; c.fillText(txt, 110, 520);
   c.fillStyle = MUTED; c.font = font(500, 32);
-  c.fillText(`CA ${eur0(t.ca)}  ·  Charges ${eur0(t.charges)}`, 110, 626);
+  c.fillText(`CA ${eur0(t.ca)}  ·  Charges ${eur0(t.charges)}`, 110, 576);
 
   // Quatre cartes : €/h, €/km, heures, km (« – » si pas saisi)
   const kpis = [
@@ -71,18 +71,18 @@ function drawBilan(cv, p, t) {
     ["HEURES", t.heures ? fmtH(t.heures) : "–"],
     ["KM", t.km ? Math.round(t.km).toLocaleString("fr-FR") + " km" : "–"],
   ];
-  const gap = 24, kw = (W - 128 - gap) / 2, kh = 170;
+  const gap = 20, kw = (W - 128 - gap) / 2, kh = 150;
   kpis.forEach(([l, val], i) => {
-    const x = 64 + (i % 2) * (kw + gap), y = 716 + Math.floor(i / 2) * (kh + gap);
+    const x = 64 + (i % 2) * (kw + gap), y = 650 + Math.floor(i / 2) * (kh + gap);
     rr(x, y, kw, kh, 32, SURF, LINE);
-    c.fillStyle = MUTED; c.font = font(700, 26); c.fillText(l, x + 36, y + 58);
-    c.fillStyle = FG; c.font = font(800, 60); c.fillText(val, x + 36, y + 126);
+    c.fillStyle = MUTED; c.font = font(700, 26); c.fillText(l, x + 36, y + 50);
+    c.fillStyle = FG; c.font = font(800, 58); c.fillText(val, x + 36, y + 110);
   });
 
-  // Pied : site en couleur de l'appli
-  c.fillStyle = ACCENT; c.font = font(800, 44); c.fillText(SHARE_SITE, 64, H - 64);
+  // Pied : site en couleur de l'appli, sous les cartes (sans chevauchement)
+  c.fillStyle = ACCENT; c.font = font(800, 44); c.fillText(SHARE_SITE, 64, H - 50);
   c.fillStyle = MUTED; c.font = font(500, 26); c.textAlign = "right";
-  c.fillText("Estimation d'après mes saisies", W - 64, H - 64);
+  c.fillText("Estimation d'après mes saisies", W - 64, H - 50);
   c.textAlign = "left";
 }
 

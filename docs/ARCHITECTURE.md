@@ -48,6 +48,7 @@ compte**. `main.js` est toujours le dernier.
 | 17 | `suivi.js` | Suivi : envoi des erreurs au journal, version utilisée, annonce de l'équipe, fenêtre « Un problème, une idée ? » |
 | 18 | `rappel.js` | Rappel du soir : abonnement de l'appareil aux notifications, réglage de l'heure |
 | 19 | `site.js` | Mon site vitrine (option) : adresse, modèle, textes, version anglaise, aperçu, demande de mise en ligne |
+| 20 | `partage.js` | Partager le bilan (jour, semaine, mois) : image dessinée sur l'appareil, bouton rond de la page Mise à jour |
 | 20 | `main.js` | Démarrage : ouverture de la base, connexion, premier affichage, service worker |
 
 Règle à respecter : au chargement, un fichier ne doit appeler que des fonctions déjà chargées (les siennes ou celles

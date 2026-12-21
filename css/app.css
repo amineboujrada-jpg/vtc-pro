@@ -576,3 +576,9 @@
 
   /* Saisie des km : départ et arrivée côte à côte */
   .pair.km-pair { grid-template-columns: 1fr 1fr; }
+
+/* Bouton rond de partage (écran Mise à jour), au-dessus de la barre d'onglets */
+.share-fab { position: fixed; right: max(16px, calc(50% - 260px + 16px)); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 5;
+  width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-fg);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .35); display: grid; place-items: center; cursor: pointer; }
+.share-fab svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }

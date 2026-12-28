@@ -380,8 +380,10 @@ function renderStats() {
   const bars = (list, cls, base) => { const max = Math.max(1, ...list.map(x => x[1]));
     return list.map(([n, s, det]) => `<div class="rowline"><div class="top"><span>${n} <small>${pct(s, base)} %</small></span><b>${eur0(s)}</b></div><div class="bar ${cls}"><i style="width:${(s / max * 100).toFixed(1)}%"></i></div>${det ? `<div class="rdet">${det}</div>` : ""}</div>`).join(""); };
   if (plat.length) h += `<h2>Par plateforme <small class="hint">· % du CA</small></h2><div class="list">${bars(plat, "", P.ca)}</div>`;
-  if (ch.length) h += `<h2>Charges par catégorie <small class="hint">· % des charges</small></h2><div class="list">${bars(ch, "ch", P.charges)}</div>`;
+  // Charges de la période : groupe → catégorie → transactions (même détail que les fenêtres mois et semaine)
+  if (P.charges > 0) h += `<h2>Charges par catégorie <small class="hint">· touche un groupe pour le détail</small></h2><div class="list">${chargesGroups(P)}</div>`;
   h += `<div class="vz-tip" id="vzTip" hidden></div>`;
+  periodReopen = renderStats; // après une modification d'une dépense, la page Statistiques se rafraîchit
   const root = $("stats"); root.innerHTML = h;
   root.querySelectorAll(".seg button").forEach(b => (b.onclick = () => { statsRange = b.dataset.r; try { localStorage.setItem("vtcpro.statsRange", statsRange); } catch (_) {} renderStats(); }));
   root.querySelectorAll("tr[data-mon]").forEach(tr => (tr.onclick = () => openWeekDetail(fromIso(tr.dataset.mon))));

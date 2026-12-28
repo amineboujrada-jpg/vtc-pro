@@ -72,10 +72,33 @@ function kpiBlock(w, p, cmp, extra) {
       ${litre ? "" : `<button class="linkbtn" id="setLitre">⛽ Indiquer le prix du litre pour voir le revenu par litre</button>`}
       <div class="pair-lbl" style="margin-top:14px">Par plateforme</div>
       <div class="calc">${platRows(w.plat).map(([n, s]) => `<span>${esc(n)} <small>${pct(s, w.ca)} %</small></span><span>${eur(r2(s))}</span>`).join("") || "<span>Aucune recette</span><span></span>"}</div>
-      <div class="pair-lbl">Charges</div>
-      <div class="calc"><span>Carburant</span><span>${eur(r2(w.carb))}</span><span>Repas / café</span><span>${eur(r2(w.repas))}</span><span>Autres dépenses</span><span>${eur(r2(w.autres))}</span></div>`;
+      <div class="pair-lbl">Charges <span class="hint">· touche un groupe pour le détail</span></div>
+      ${chargesGroups(w)}`;
 }
+let periodReopen = null; // rouvre la fenêtre semaine ou mois après une modification faite depuis son détail
+// Charges de la période par groupe : un groupe se déplie ; une dépense s'ouvre pour être modifiée ; un jour de carburant ou de repas ouvre le Jour
+function chargesGroups(w) {
+  const groups = new Map();
+  const add = (k, row) => { if (!groups.has(k)) groups.set(k, { tot: 0, rows: [] }); const g = groups.get(k); g.tot += row.amt; g.rows.push(row); };
+  if (w.from) S.deps.forEach(x => { if (estHorsCharges(x) || DAY_DEP_CATS.includes(x.cat)) return; const a = depShare(x, w.from, w.to); if (a) add(catGrp(x.cat), { id: x.id, date: x.date, desc: x.desc || catLbl(x.cat), sub: catLbl(x.cat), amt: a }); });
+  (w.days || []).forEach(d => { if (d.c > 0) add("voiture", { day: d.date, desc: "Carburant", amt: d.c }); if (d.re > 0) add("route", { day: d.date, desc: "Repas / café", amt: d.re }); });
+  if (!groups.size) return `<div class="calc"><span>Aucune dépense</span><span></span></div>`;
+  const dd = s => `${s.slice(8)}/${s.slice(5, 7)}`;
+  return ["voiture", "route", "pro", "autre", "semaine"].filter(k => groups.has(k)).map(k => {
+    const g = groups.get(k), gi = grpInfo(k);
+    const rows = g.rows.slice().sort((a, b) => ((b.date || b.day) > (a.date || a.day) ? 1 : -1)).map(r => r.id
+      ? `<button class="cg-row" type="button" data-cgdep="${esc(r.id)}"><span>${esc(r.desc)}<small>${dd(r.date)} · ${esc(r.sub)}</small></span><b>${eur(r2(r.amt))}</b></button>`
+      : `<button class="cg-row" type="button" data-cgday="${r.day}"><span>${esc(r.desc)}<small>${dd(r.day)} · par jour</small></span><b>${eur(r2(r.amt))}</b></button>`).join("");
+    return `<details class="cg"><summary><span>${gi.ic} ${esc(gi.t)}</span><b>${eur(r2(g.tot))}</b></summary>${rows}</details>`;
+  }).join("");
+}
+document.addEventListener("click", e => {
+  const dep = e.target.closest("[data-cgdep]"), day = e.target.closest("[data-cgday]");
+  if (dep) { const x = S.deps.find(d => d.id === dep.dataset.cgdep); if (x) { afterSheet = periodReopen; openDepense(x); } }
+  else if (day) { curDate = day.dataset.cgday; afterSheet = null; closeSheet(); showTab("jour"); }
+});
 function bindDetail(reopen) {
+  periodReopen = reopen;
   $("sheet").insertAdjacentHTML("beforeend", `<button class="btn primary" id="pClose" style="width:100%;margin-top:10px">Fermer</button>`);
   $("pClose").onclick = closeSheet;
   $("sheet").querySelectorAll("tr[data-date]").forEach(tr => (tr.onclick = () => { curDate = tr.dataset.date; closeSheet(); showTab("jour"); }));

@@ -376,6 +376,9 @@
   .cg[open] > summary::after { transform: rotate(90deg); }
   .cg-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 6px 14px 6px 26px; background: none; border: 0; border-top: 1px solid var(--line); font: inherit; font-size: 14px; color: var(--fg); text-align: left; }
   .cg-row small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .cg .cg2 { background: none; margin: 0; border-radius: 0; border-top: 1px solid var(--line); }
+  .cg .cg2 > summary { padding-left: 26px; }
+  .cg .cg2 .cg-row { padding-left: 40px; }
   .plat-recu { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
   .plat-chk { display: flex; align-items: center; gap: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-weight: 600; cursor: pointer; }
   .plat-chk input { width: 22px; height: 22px; flex: none; accent-color: var(--net); }

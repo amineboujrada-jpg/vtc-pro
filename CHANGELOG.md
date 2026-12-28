@@ -3,6 +3,10 @@
 L'historique complet depuis la première version est dans le cahier des charges.
 Ce fichier reprend les versions à partir de la structuration du dépôt.
 
+## 2.11 — 28/12/2026
+
+- Détail du mois et de la semaine (Statistiques, Revenus hebdomadaires) : les charges se regroupent par groupe (Voiture, Sur la route, Pro et administratif, Autre, Charges de la semaine). Un groupe se déplie pour voir ses dépenses ; une dépense s'ouvre pour être modifiée, puis la fenêtre se rouvre. Le carburant et les repas, saisis dans le Jour, s'affichent jour par jour et ouvrent ce jour.
+
 ## 2.10 — 21/12/2026
 
 - Partage du bilan : on peut changer de jour, de semaine ou de mois dans la feuille (‹ ›) avant de partager. Le bouton rond est disponible sur tous les écrans.

@@ -27,6 +27,7 @@ const sheetLocked = () => $("sheet").dataset.locked === "1";
 // Page plein écran, comme Revenus hebdomadaires : remplace l'écran courant ; le ☰ et les onglets restent accessibles
 function openPage(html) {
   closeSheet();
+  periodReopen = null; // une page plein écran ne doit pas rouvrir une fenêtre semaine ou mois
   ["jour", "vir", "resa", "stats"].forEach(k => ($("p-" + k).hidden = true));
   ["t-jour", "t-resa", "t-stats"].forEach(id => $(id).setAttribute("aria-selected", "false"));
   const p = $("p-page"); p.innerHTML = html; p.hidden = false;

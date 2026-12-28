@@ -78,18 +78,27 @@ function kpiBlock(w, p, cmp, extra) {
 let periodReopen = null; // rouvre la fenêtre semaine ou mois après une modification faite depuis son détail
 // Charges de la période par groupe : un groupe se déplie ; une dépense s'ouvre pour être modifiée ; un jour de carburant ou de repas ouvre le Jour
 function chargesGroups(w) {
+  // Groupe → catégorie (toutes les dépenses « Carburant » ensemble, etc.) → transactions
   const groups = new Map();
-  const add = (k, row) => { if (!groups.has(k)) groups.set(k, { tot: 0, rows: [] }); const g = groups.get(k); g.tot += row.amt; g.rows.push(row); };
-  if (w.from) S.deps.forEach(x => { if (estHorsCharges(x) || DAY_DEP_CATS.includes(x.cat)) return; const a = depShare(x, w.from, w.to); if (a) add(catGrp(x.cat), { id: x.id, date: x.date, desc: x.desc || catLbl(x.cat), sub: catLbl(x.cat), amt: a }); });
-  (w.days || []).forEach(d => { if (d.c > 0) add("voiture", { day: d.date, desc: "Carburant", amt: d.c }); if (d.re > 0) add("route", { day: d.date, desc: "Repas / café", amt: d.re }); });
+  const add = (k, cat, row) => {
+    if (!groups.has(k)) groups.set(k, { tot: 0, cats: new Map() });
+    const g = groups.get(k); g.tot += row.amt;
+    if (!g.cats.has(cat)) g.cats.set(cat, { tot: 0, rows: [] });
+    const c = g.cats.get(cat); c.tot += row.amt; c.rows.push(row);
+  };
+  if (w.from) S.deps.forEach(x => { if (estHorsCharges(x) || DAY_DEP_CATS.includes(x.cat)) return; const a = depShare(x, w.from, w.to); if (a) add(catGrp(x.cat), catLbl(x.cat), { id: x.id, date: x.date, desc: x.desc || catLbl(x.cat), amt: a }); });
+  (w.days || []).forEach(d => { if (d.c > 0) add("voiture", "Carburant", { day: d.date, desc: "Plein / carburant", amt: d.c }); if (d.re > 0) add("route", "Repas / café", { day: d.date, desc: "Repas / café", amt: d.re }); });
   if (!groups.size) return `<div class="calc"><span>Aucune dépense</span><span></span></div>`;
   const dd = s => `${s.slice(8)}/${s.slice(5, 7)}`;
+  const byDate = (a, b) => ((b.date || b.day) > (a.date || a.day) ? 1 : -1);
+  const rowHtml = r => r.id
+    ? `<button class="cg-row" type="button" data-cgdep="${esc(r.id)}"><span>${esc(r.desc)}<small>${dd(r.date)}</small></span><b>${eur(r2(r.amt))}</b></button>`
+    : `<button class="cg-row" type="button" data-cgday="${r.day}"><span>${esc(r.desc)}<small>${dd(r.day)} · ouvrir le jour</small></span><b>${eur(r2(r.amt))}</b></button>`;
   return ["voiture", "route", "pro", "autre", "semaine"].filter(k => groups.has(k)).map(k => {
     const g = groups.get(k), gi = grpInfo(k);
-    const rows = g.rows.slice().sort((a, b) => ((b.date || b.day) > (a.date || a.day) ? 1 : -1)).map(r => r.id
-      ? `<button class="cg-row" type="button" data-cgdep="${esc(r.id)}"><span>${esc(r.desc)}<small>${dd(r.date)} · ${esc(r.sub)}</small></span><b>${eur(r2(r.amt))}</b></button>`
-      : `<button class="cg-row" type="button" data-cgday="${r.day}"><span>${esc(r.desc)}<small>${dd(r.day)} · par jour</small></span><b>${eur(r2(r.amt))}</b></button>`).join("");
-    return `<details class="cg"><summary><span>${gi.ic} ${esc(gi.t)}</span><b>${eur(r2(g.tot))}</b></summary>${rows}</details>`;
+    const cats = [...g.cats.entries()].sort((a, b) => b[1].tot - a[1].tot).map(([name, c]) =>
+      `<details class="cg cg2"><summary><span>${esc(name)}</span><b>${eur(r2(c.tot))}</b></summary>${c.rows.sort(byDate).map(rowHtml).join("")}</details>`).join("");
+    return `<details class="cg"><summary><span>${gi.ic} ${esc(gi.t)}</span><b>${eur(r2(g.tot))}</b></summary>${cats}</details>`;
   }).join("");
 }
 document.addEventListener("click", e => {

@@ -3,6 +3,10 @@
 L'historique complet depuis la première version est dans le cahier des charges.
 Ce fichier reprend les versions à partir de la structuration du dépôt.
 
+## 2.12 — 28/12/2026
+
+- Détail du mois et de la semaine : dans chaque groupe, les dépenses sont rangées par catégorie (Carburant, Entretien…) avec leur total ; une catégorie montre toutes ses transactions.
+
 ## 2.11 — 28/12/2026
 
 - Détail du mois et de la semaine (Statistiques, Revenus hebdomadaires) : les charges se regroupent par groupe (Voiture, Sur la route, Pro et administratif, Autre, Charges de la semaine). Un groupe se déplie en catégories (Carburant, Entretien…) ; une catégorie se déplie à son tour pour montrer toutes ses transactions. Une dépense s'ouvre pour être modifiée, puis la fenêtre se rouvre. Le carburant et les repas, saisis dans le Jour, sont regroupés en une ligne par catégorie ; chaque plein ouvre son jour.

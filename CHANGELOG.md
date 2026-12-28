@@ -3,6 +3,10 @@
 L'historique complet depuis la première version est dans le cahier des charges.
 Ce fichier reprend les versions à partir de la structuration du dépôt.
 
+## 2.13 — 28/12/2026
+
+- Statistiques (tous les intervalles : 3 mois, 12 mois, année, tout) : la section « Charges par catégorie » se déplie comme le détail du mois : groupe, catégorie, puis toutes les transactions. Une dépense s'ouvre pour être modifiée, puis la page se rafraîchit.
+
 ## 2.12 — 28/12/2026
 
 - Détail du mois et de la semaine : dans chaque groupe, les dépenses sont rangées par catégorie (Carburant, Entretien…) avec leur total ; une catégorie montre toutes ses transactions.
